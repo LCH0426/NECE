@@ -137,6 +137,15 @@ function registerRoutes(router, d) {
 
             var body = req.body || {};
             var fields = {};
+            // 前端数字输入可能是字符串，统一转数值
+            var toNumber = function(v) {
+                if (typeof v === 'number' && isFinite(v)) return v;
+                if (typeof v === 'string' && v.trim() !== '') {
+                    var n = Number(v);
+                    return isFinite(n) ? n : null;
+                }
+                return null;
+            };
             if (typeof body.description === 'string') fields.description = body.description;
             if (typeof body.name === 'string' && body.name.length >= 2 && body.name.length <= 16) {
                 var existing = database.getGuildByName(body.name);
@@ -146,9 +155,12 @@ function registerRoutes(router, d) {
                 }
                 fields.name = body.name;
             }
-            if (typeof body.level === 'number' && body.level >= 1) fields.level = body.level;
-            if (typeof body.maxMembers === 'number' && body.maxMembers >= 1) fields.maxMembers = body.maxMembers;
-            if (typeof body.fund === 'number' && body.fund >= 0) fields.fund = body.fund;
+            var level = toNumber(body.level);
+            if (level !== null && level >= 1) fields.level = Math.floor(level);
+            var maxMembers = toNumber(body.maxMembers);
+            if (maxMembers !== null && maxMembers >= 1) fields.maxMembers = Math.floor(maxMembers);
+            var fund = toNumber(body.fund);
+            if (fund !== null && fund >= 0) fields.fund = fund;
 
             if (Object.keys(fields).length === 0) {
                 res.status(400).json({ code: 400, msg: '没有需要更新的字段' });

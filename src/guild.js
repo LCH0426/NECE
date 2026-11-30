@@ -23,6 +23,7 @@
 const database = require('./database');
 const teleportModule = require('./teleport');
 const logStore = require('./logStore');
+const D = require('./debug');
 
 // 传送冷却记录 { xuid: expireTimestamp }
 const guildTpCooldowns = {};
@@ -717,12 +718,12 @@ function findPlayerXuid(query) {
         var allXuids = Object.keys(pd.players);
         var qNum = parseInt(q);
 
-        logger.info('[Guild][Search] 查询: "' + q + '" | 玩家总数: ' + allXuids.length + ' | isNaN:' + isNaN(qNum) + ' | qNum:' + qNum);
+        D.debugLogModule('guild')('Search 查询: "' + q + '" | 玩家总数: ' + allXuids.length + ' | isNaN:' + isNaN(qNum) + ' | qNum:' + qNum);
 
         // 打印前3个玩家的uid字段类型和值，用于调试
         for (var dbg = 0; dbg < Math.min(3, allXuids.length); dbg++) {
             var dp = pd.players[allXuids[dbg]];
-            logger.info('[Guild][Search] 样本[' + dbg + '] xuid=' + allXuids[dbg] + ' | uid=' + dp.uid + ' | type=' + typeof dp.uid + ' | name=' + dp.name);
+            D.debugLogModule('guild')('Search 样本[' + dbg + '] xuid=' + allXuids[dbg] + ' | uid=' + dp.uid + ' | type=' + typeof dp.uid + ' | name=' + dp.name);
         }
 
         // 按xuid精确匹配
@@ -739,7 +740,7 @@ function findPlayerXuid(query) {
         // 在线玩家兜底搜索
         try {
             var online = mc.getOnlinePlayers();
-            logger.info('[Guild][Search] 在线玩家数: ' + online.length);
+            D.debugLogModule('guild')('Search 在线玩家数: ' + online.length);
             var qLower2 = q.toLowerCase();
             for (var oi = 0; oi < online.length; oi++) {
                 var op = online[oi];

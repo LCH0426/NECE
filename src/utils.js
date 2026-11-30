@@ -106,13 +106,36 @@ function stripIpPort(ip) {
 }
 
 /**
+ * 归一化 IP 地址：去方括号、IPv4 映射前缀与端口
+ * @param {string} ip - IP 地址
+ * @returns {string}
+ */
+function normalizeIp(ip) {
+    if (!ip) return "";
+    ip = String(ip).trim();
+    if (ip.startsWith("[")) {
+        const end = ip.indexOf("]");
+        if (end > 0) ip = ip.substring(1, end);
+    }
+    if (ip.startsWith("::ffff:")) ip = ip.substring(7);
+    // 仅 IPv4 形式剥端口，纯 IPv6 不处理
+    if (ip.indexOf(".") !== -1) {
+        const lastColon = ip.lastIndexOf(":");
+        if (lastColon !== -1 && /^\d+$/.test(ip.substring(lastColon + 1))) {
+            return ip.substring(0, lastColon);
+        }
+    }
+    return ip;
+}
+
+/**
  * 根据 IP 地址判断网络类型（内网/公网IPv4/公网IPv6/中续转发/未知）
  * @param {string} ip - IP 地址
  * @returns {string} 网络类型中文描述
  */
 function getNetworkType(ip) {
     if (!ip) return "未知";
-    ip = stripIpPort(ip);
+    ip = normalizeIp(ip);
     if (ip === "127.0.0.1" || ip === "::1" || ip === "0.0.0.0") return "中续转发";
     if (detectIPv6(ip)) return "公网IPv6";
     const parts = ip.split(".");
@@ -125,6 +148,39 @@ function getNetworkType(ip) {
         if (first === 169 && second === 254) return "内网连接";
     }
     return "公网IPv4";
+}
+
+/**
+ * 判断 IP 是否为内网、回环或未指定地址
+ * @param {string} ip - IP 地址
+ * @returns {boolean}
+ */
+function isPrivateIp(ip) {
+    if (!ip) return false;
+    ip = normalizeIp(ip);
+    if (ip === "::1" || ip === "0.0.0.0") return true;
+    const parts = ip.split(".");
+    if (parts.length !== 4) return false;
+    const first = parseInt(parts[0]);
+    const second = parseInt(parts[1]);
+    if (first === 127) return true;
+    if (first === 10) return true;
+    if (first === 172 && second >= 16 && second <= 31) return true;
+    if (first === 192 && second === 168) return true;
+    if (first === 169 && second === 254) return true;
+    return false;
+}
+
+/**
+ * 判断 IP 是否为回环地址
+ * @param {string} ip - IP 地址
+ * @returns {boolean}
+ */
+function isLoopbackIp(ip) {
+    if (!ip) return false;
+    ip = normalizeIp(ip);
+    if (ip === "::1") return true;
+    return ip.startsWith("127.");
 }
 
 /** 移除 Minecraft 格式化代码 */
@@ -177,7 +233,10 @@ module.exports = {
     isInteger,
     detectIPv6,
     stripIpPort,
+    normalizeIp,
     getNetworkType,
+    isPrivateIp,
+    isLoopbackIp,
     cleanFormatting,
     copyDirSync,
     rmrf

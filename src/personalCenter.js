@@ -21,6 +21,7 @@
  */
 
 const U = require('./utils');
+const D = require('./debug');
 
 /** 设置界面表单描述（动态生成以支持 i18n） */
 function getPlayerSettingsSchema(lang) {
@@ -64,7 +65,7 @@ let _deps = {};
 function getLocale(xuid) {
     if (_deps.getPlayerSetting && xuid) {
         var locale = _deps.getPlayerSetting(xuid, 'locale');
-        logger.info('[personalCenter] getLocale: xuid=' + xuid + ', locale=' + locale + ', result=' + (locale || getSystemLang()));
+        D.debugLogModule('personalCenter')('getLocale: xuid=' + xuid + ', locale=' + locale + ', result=' + (locale || getSystemLang()));
         return locale || getSystemLang();
     }
     return getSystemLang();

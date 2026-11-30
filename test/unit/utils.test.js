@@ -61,11 +61,57 @@ test('stripIpPort 去除端口', function() {
 });
 
 test('getNetworkType 网络类型', function() {
-    // getNetworkType 返回中文描述
-    const result = U.getNetworkType('::1');
-    assertTruthy(result.includes('IPv6'), '应该包含IPv6');
+    // 回环地址归类为中续转发
+    assertEqual(U.getNetworkType('::1'), '中续转发');
+    assertEqual(U.getNetworkType('127.0.0.1'), '中续转发');
     // 内网IP返回"内网连接"
     assertEqual(U.getNetworkType('192.168.1.1'), '内网连接');
+    // IPv4 映射地址按还原后的 IPv4 判断
+    assertEqual(U.getNetworkType('::ffff:192.168.1.1'), '内网连接');
+    assertEqual(U.getNetworkType('::ffff:8.8.8.8'), '公网IPv4');
+    assertEqual(U.getNetworkType('2001:db8::1'), '公网IPv6');
+});
+
+test('normalizeIp 归一化地址', function() {
+    assertEqual(U.normalizeIp('127.0.0.1:19132'), '127.0.0.1');
+    assertEqual(U.normalizeIp('192.168.1.1'), '192.168.1.1');
+    assertEqual(U.normalizeIp('::ffff:192.168.1.1'), '192.168.1.1');
+    assertEqual(U.normalizeIp('[::1]:19132'), '::1');
+    assertEqual(U.normalizeIp('::1'), '::1');
+    assertEqual(U.normalizeIp('2001:db8::1'), '2001:db8::1');
+    assertEqual(U.normalizeIp(''), '');
+});
+
+test('isPrivateIp 内网与回环判定', function() {
+    // 私有网段
+    assertTruthy(U.isPrivateIp('10.0.0.5'));
+    assertTruthy(U.isPrivateIp('172.16.0.1'));
+    assertTruthy(U.isPrivateIp('172.31.255.255'));
+    assertFalsy(U.isPrivateIp('172.32.0.1'));
+    assertTruthy(U.isPrivateIp('192.168.1.1'));
+    assertTruthy(U.isPrivateIp('169.254.10.10'));
+    // 回环与未指定
+    assertTruthy(U.isPrivateIp('127.0.0.1'));
+    assertTruthy(U.isPrivateIp('127.0.0.1:19132'));
+    assertTruthy(U.isPrivateIp('0.0.0.0'));
+    assertTruthy(U.isPrivateIp('::1'));
+    assertTruthy(U.isPrivateIp('[::1]:19132'));
+    assertTruthy(U.isPrivateIp('::ffff:192.168.1.1'));
+    // 公网
+    assertFalsy(U.isPrivateIp('8.8.8.8'));
+    assertFalsy(U.isPrivateIp('223.5.5.5'));
+    assertFalsy(U.isPrivateIp(''));
+});
+
+test('isLoopbackIp 回环判定', function() {
+    assertTruthy(U.isLoopbackIp('127.0.0.1'));
+    assertTruthy(U.isLoopbackIp('127.1.2.3'));
+    assertTruthy(U.isLoopbackIp('::1'));
+    assertTruthy(U.isLoopbackIp('[::1]:19132'));
+    assertTruthy(U.isLoopbackIp('::ffff:127.0.0.1'));
+    assertFalsy(U.isLoopbackIp('192.168.1.1'));
+    assertFalsy(U.isLoopbackIp('8.8.8.8'));
+    assertFalsy(U.isLoopbackIp(''));
 });
 
 test('cleanFormatting 清理格式代码', function() {

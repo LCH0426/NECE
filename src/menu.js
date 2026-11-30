@@ -20,6 +20,8 @@
  * 主菜单和快捷菜单，支持多级页面导航
  */
 
+const U = require('./utils');
+
 let _deps = {};
 let menuConfig = {};
 let quickMenuConfig = { items: [] };
@@ -91,10 +93,10 @@ function showMenu(player, menuId, history) {
         var trueipCfg = _deps.getConfig ? _deps.getConfig().trueip : null;
         var closeImg = '';
         if (trueipCfg && trueipCfg.enabled && trueipCfg.url && _deps.generateIpToken) {
-            // 检查玩家IP是否为127.0.0.1
+            // 检查玩家IP是否为内网地址
             var deviceInfo = player.getDevice();
             var playerIp = deviceInfo ? deviceInfo.ip : '';
-            if (playerIp && playerIp.indexOf('127.0.0.1') !== -1) {
+            if (playerIp && U.isPrivateIp(playerIp)) {
                 var xuid = player.xuid;
                 var token = _deps.generateIpToken(xuid);
                 closeImg = trueipCfg.url + '?token=' + token;

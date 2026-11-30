@@ -306,18 +306,31 @@ function registerRoutes(router, d) {
     router.put('/backup/config', d.adminAuth, d.configLimiter, function(req, res) {
         try {
             const cfg = d.backupModule.getConfig();
-            const body = req.body;
-            if (typeof body.compressionLevel === 'number') {
-                cfg.compressionLevel = Math.max(0, Math.min(9, Math.floor(body.compressionLevel)));
+            const body = req.body || {};
+            // 前端数字输入可能传来字符串，统一转数值
+            function toNumber(v) {
+                if (typeof v === 'number' && isFinite(v)) return v;
+                if (typeof v === 'string' && v.trim() !== '') {
+                    const n = Number(v);
+                    return isFinite(n) ? n : null;
+                }
+                return null;
             }
-            if (typeof body.interval === 'number') {
-                cfg.interval = Math.max(0, body.interval);
+            const compressionLevel = toNumber(body.compressionLevel);
+            if (compressionLevel !== null) {
+                cfg.compressionLevel = Math.max(0, Math.min(9, Math.floor(compressionLevel)));
             }
-            if (typeof body.maxAgeDays === 'number') {
-                cfg.maxAgeDays = Math.max(0, body.maxAgeDays);
+            const interval = toNumber(body.interval);
+            if (interval !== null) {
+                cfg.interval = Math.max(0, interval);
             }
-            if (typeof body.maxCount === 'number') {
-                cfg.maxCount = Math.max(0, Math.floor(body.maxCount));
+            const maxAgeDays = toNumber(body.maxAgeDays);
+            if (maxAgeDays !== null) {
+                cfg.maxAgeDays = Math.max(0, maxAgeDays);
+            }
+            const maxCount = toNumber(body.maxCount);
+            if (maxCount !== null) {
+                cfg.maxCount = Math.max(0, Math.floor(maxCount));
             }
             if (typeof body.compressionAlgorithm === 'string') {
                 const allowed = ['LZ4', 'LZMA2', 'ZSTD', 'BZip2', 'PPMd'];
@@ -326,19 +339,17 @@ function registerRoutes(router, d) {
                     cfg.compressionAlgorithm = algo;
                 }
             }
-            if (typeof body.dataBackupInterval === 'number') {
-                cfg.dataBackupInterval = Math.max(0, body.dataBackupInterval);
+            const dataBackupInterval = toNumber(body.dataBackupInterval);
+            if (dataBackupInterval !== null) {
+                cfg.dataBackupInterval = Math.max(0, dataBackupInterval);
             }
 
-            const MAIN_CONFIG_PATH = d.pathModule.join(__dirname, '..', '..', 'config.json');
-            try {
-                const mainCfg = JSON.parse(d.fs.readFileSync(MAIN_CONFIG_PATH, 'utf-8'));
-                mainCfg.backup = cfg;
-                d.fs.writeFileSync(MAIN_CONFIG_PATH, JSON.stringify(mainCfg, null, 4), 'utf-8');
-            } catch (e) {
-                return res.status(500).json({ code: 500, msg: '保存配置文件失败: ' + e.message});
+            // 通过内存配置对象写盘，确保与启动读取的是同一文件
+            const configAdapter = d.getConfig && d.getConfig();
+            if (!configAdapter || typeof configAdapter.set !== 'function') {
+                return res.status(500).json({ code: 500, msg: '配置文件不可用' });
             }
-
+            configAdapter.set('backup', cfg);
             d.triggerReload('config');
             var dataInterval = cfg.dataBackupInterval !== undefined ? cfg.dataBackupInterval : 0;
             if (dataInterval > 0) {

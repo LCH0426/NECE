@@ -17,6 +17,7 @@
 
 // ============ 模块导入 ============
 const fs = require('fs');
+const path = require('path');
 const database = require('./src/database');
 const debugModule = require('./src/debug');
 const webServer = require('./src/server');
@@ -57,21 +58,24 @@ const PLUGIN_AUTHOR = "LCH0426";
 ll.registerPlugin(PLUGIN_NAME, DESIGNATION_NAME, [1, 9, 9], { Author: PLUGIN_AUTHOR });
 
 // ============ 全局路径常量 ============
-const CONFIG_PATH = "plugins/NECE/config.json";
-const SHOP_DATA_PATH = "plugins/NECE/data/shopdata.json";
-const CDK_DATA_PATH = "plugins/NECE/data/cdkdata.json";
-const RECYCLE_DATA_PATH = "plugins/NECE/data/Recycleitems.json";
-const RECYCLE_LOG_DIR = "plugins/NECE/logs/rc";
-const MESSAGEBOARD_DATA_PATH = "plugins/NECE/data/MessageBoardData.json";
-const WISH_DATA_PATH = "plugins/NECE/data/WishData.json";
-const ENCHANT_BOOK_SHOP_PATH = "plugins/NECE/data/EnchantBookShop.json";
-const SPAWN_EGG_SHOP_PATH = "plugins/NECE/data/SpawnEggShop.json";
-const BAN_DATA_PATH = "plugins/NECE/data/BanData.json";
-const MAIL_DATA_PATH = "plugins/NECE/data/MailData.json";
-const NAR_CONFIG_PATH = "plugins/NECE/data/NARConfig.json";
-const ITEMS_DATA_PATH = "plugins/NECE/data/items.json";
-const WARPS_DATA_PATH = "plugins/NECE/data/warps.json";
-const BAD_WORDS_PATH = "./plugins/NECE/data/fuckbad.json";
+// 统一以插件目录为基准，避免相对 cwd 与网页端 __dirname 解析到不同文件
+const PLUGIN_ROOT = __dirname;
+const DATA_DIR = path.join(PLUGIN_ROOT, 'data');
+const CONFIG_PATH = path.join(PLUGIN_ROOT, 'config.json');
+const SHOP_DATA_PATH = path.join(DATA_DIR, 'shopdata.json');
+const CDK_DATA_PATH = path.join(DATA_DIR, 'cdkdata.json');
+const RECYCLE_DATA_PATH = path.join(DATA_DIR, 'Recycleitems.json');
+const RECYCLE_LOG_DIR = path.join(PLUGIN_ROOT, 'logs', 'rc');
+const MESSAGEBOARD_DATA_PATH = path.join(DATA_DIR, 'MessageBoardData.json');
+const WISH_DATA_PATH = path.join(DATA_DIR, 'WishData.json');
+const ENCHANT_BOOK_SHOP_PATH = path.join(DATA_DIR, 'EnchantBookShop.json');
+const SPAWN_EGG_SHOP_PATH = path.join(DATA_DIR, 'SpawnEggShop.json');
+const BAN_DATA_PATH = path.join(DATA_DIR, 'BanData.json');
+const MAIL_DATA_PATH = path.join(DATA_DIR, 'MailData.json');
+const NAR_CONFIG_PATH = path.join(DATA_DIR, 'NARConfig.json');
+const ITEMS_DATA_PATH = path.join(DATA_DIR, 'items.json');
+const WARPS_DATA_PATH = path.join(DATA_DIR, 'warps.json');
+const BAD_WORDS_PATH = path.join(DATA_DIR, 'fuckbad.json');
 
 // ============ 全局运行时状态 ============
 let config;                                            // 主配置（JsonConfigFileAdapter）
@@ -241,6 +245,7 @@ DataManager.prototype.load = function() {
 			logger.error('SQL加载失败[' + this.sqlPrefix + ']：' + e.message);
 		}
 		debugLog('DataManager.load: SQL [' + this.sqlPrefix + '] 条目=' + Object.keys(this.data || {}).length);
+		this._loadFailed = false;
 		return this.data;
 	}
 	// JSON 模式：文件不存在或为空时写入默认数据
@@ -275,7 +280,9 @@ DataManager.prototype.load = function() {
 		}
 		this.data = JSON.parse(JSON.stringify(this.defaultData));
 		this._loadFailed = true; // 标记加载失败，阻止后续保存覆盖原文件
+		return this.data;
 	}
+	this._loadFailed = false;
 	return this.data;
 };
 
@@ -1324,7 +1331,7 @@ function onJoinHandler(player) {
 			name: playerName,
 			uuid: playerUUID,
 			healthBonus: 0,
-			lastIp: (function() { try { let d = player.getDevice(); return d && d.ip && d.ip !== '127.0.0.1' ? d.ip : ''; } catch(e) { return ''; } })(),
+			lastIp: (function() { try { let d = player.getDevice(); return d && d.ip && !U.isLoopbackIp(d.ip) ? d.ip : ''; } catch(e) { return ''; } })(),
 			platform: (function() { try { const d = player.getDevice(); return d && d.os ? d.os : ''; } catch(e) { return ''; } })()
 		};
 		playerData.nextUid = nextUid + 1;
@@ -1338,8 +1345,8 @@ function onJoinHandler(player) {
 		debugLog('onJoin: 老玩家 ' + playerName + ' (XUID: ' + playerXUID + ') UID: ' + playerData.players[playerXUID].uid);
 		try {
 			const dev = player.getDevice();
-			// 进服拿不到真实IP时返回127.0.0.1，回环地址不覆盖已有真实IP，仅IPv4
-			if (dev && dev.ip && dev.ip !== '127.0.0.1') playerData.players[playerXUID].lastIp = dev.ip;
+			// 进服拿不到真实IP时返回回环地址，回环地址不覆盖已有真实IP
+			if (dev && dev.ip && !U.isLoopbackIp(dev.ip)) playerData.players[playerXUID].lastIp = dev.ip;
 			if (dev && dev.os) playerData.players[playerXUID].platform = dev.os;
 		} catch(e) { logger.warn('[Core] 获取玩家设备信息失败: ' + e.message); }
 		// 数据兼容：补全旧数据缺失的字段
@@ -1401,7 +1408,7 @@ function onJoinHandler(player) {
 			const device = player.getDevice();
 
 			if (device && device.ip) {
-				const isIPv6 = U.detectIPv6(U.stripIpPort(device.ip));
+				const isIPv6 = U.detectIPv6(U.normalizeIp(device.ip));
 
 				if (isIPv6) {
 					player.tell(IPV6_MESSAGE);
@@ -1423,9 +1430,9 @@ function onJoinHandler(player) {
 		try {
 			var deviceInfo = player.getDevice();
 			var playerIp = deviceInfo ? deviceInfo.ip : '';
-			var cleanIp = playerIp ? U.stripIpPort(playerIp) : '';
-			// 只有IP为127.0.0.1时才显示验证表单
-			if (cleanIp === '127.0.0.1') {
+			var cleanIp = playerIp ? U.normalizeIp(playerIp) : '';
+			// 内网、回环等非公网IP时显示验证表单
+			if (U.isPrivateIp(cleanIp)) {
 				_ipVerifiedThisSession[playerXUID] = true;
 				var token = generateIpToken(playerXUID);
 				var reportUrl = trueipCfg.url + '?token=' + token;
@@ -2354,6 +2361,7 @@ function initWebServer() {
 				_refreshStatConfigCache();
 				if (hasWish) wishModule.reloadConfig();
 				backupModule.reload();
+				motdModule.reload();
 				var dataBackupInterval = config.get("backup").dataBackupInterval || 0;
 				if (dataBackupInterval > 0) {
 					backupModule.startDataBackupScheduler(dataBackupInterval * 3600 * 1000);
