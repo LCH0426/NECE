@@ -232,6 +232,22 @@ function initDatabase() {
     )`);
     db.exec('CREATE INDEX IF NOT EXISTS idx_mapart_uid ON mapart_images(uid)');
 
+    // 公告与已读记录表
+    db.exec(`CREATE TABLE IF NOT EXISTS notices (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        content TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        created_by TEXT DEFAULT ''
+    )`);
+    db.exec(`CREATE TABLE IF NOT EXISTS notice_reads (
+        notice_id INTEGER NOT NULL,
+        xuid TEXT NOT NULL,
+        name TEXT DEFAULT '',
+        read_at INTEGER NOT NULL,
+        PRIMARY KEY (notice_id, xuid)
+    )`);
+    db.exec('CREATE INDEX IF NOT EXISTS idx_notice_reads_xuid ON notice_reads(xuid)');
+
     dbDebugLog('initDatabase: 认证数据库就绪');
     return db;
 }
@@ -460,6 +476,58 @@ function getMapartImageById(imageId) {
     if (!db) return null;
     var rows = query(db, 'SELECT * FROM mapart_images WHERE id = ?', [imageId]);
     return rows.length > 0 ? rows[0] : null;
+}
+
+// ===================== 公告 SQL 方法 =====================
+
+/** 新增公告，返回公告 id */
+function addNotice(content, createdBy) {
+    if (!db) return null;
+    run(db, 'INSERT INTO notices (content, created_at, created_by) VALUES (?, ?, ?)', [content, Date.now(), createdBy || '']);
+    var rows = query(db, 'SELECT id FROM notices ORDER BY id DESC LIMIT 1');
+    return rows.length > 0 ? rows[0].id : null;
+}
+
+/** 获取公告列表（含已读人数），按时间倒序 */
+function getNotices(limit) {
+    if (!db) return [];
+    var max = Math.max(1, Math.min(Number(limit) || 100, 500));
+    return query(db, 'SELECT n.id, n.content, n.created_at, n.created_by, (SELECT COUNT(*) FROM notice_reads r WHERE r.notice_id = n.id) AS read_count FROM notices n ORDER BY n.id DESC LIMIT ?', [max]);
+}
+
+/** 根据 id 获取公告 */
+function getNoticeById(id) {
+    if (!db) return null;
+    var rows = query(db, 'SELECT * FROM notices WHERE id = ?', [id]);
+    return rows.length > 0 ? rows[0] : null;
+}
+
+/** 删除公告及其已读记录 */
+function deleteNotice(id) {
+    if (!db) return false;
+    run(db, 'DELETE FROM notice_reads WHERE notice_id = ?', [id]);
+    run(db, 'DELETE FROM notices WHERE id = ?', [id]);
+    return true;
+}
+
+/** 获取玩家最新的未读公告 */
+function getLatestUnreadNotice(xuid) {
+    if (!db) return null;
+    var rows = query(db, 'SELECT * FROM notices WHERE id NOT IN (SELECT notice_id FROM notice_reads WHERE xuid = ?) ORDER BY id DESC LIMIT 1', [String(xuid)]);
+    return rows.length > 0 ? rows[0] : null;
+}
+
+/** 标记玩家已读公告 */
+function markNoticeRead(noticeId, xuid, name) {
+    if (!db) return false;
+    run(db, 'INSERT OR REPLACE INTO notice_reads (notice_id, xuid, name, read_at) VALUES (?, ?, ?, ?)', [noticeId, String(xuid), name || '', Date.now()]);
+    return true;
+}
+
+/** 获取公告已读名单 */
+function getNoticeReads(noticeId) {
+    if (!db) return [];
+    return query(db, 'SELECT xuid, name, read_at FROM notice_reads WHERE notice_id = ? ORDER BY read_at DESC', [noticeId]);
 }
 
 // ===================== 玩家数据 SQL 方法 =====================
@@ -1386,6 +1454,13 @@ module.exports = {
     deleteMapartImage,
     deleteMapartImageById,
     getMapartImageById,
+    addNotice,
+    getNotices,
+    getNoticeById,
+    deleteNotice,
+    getLatestUnreadNotice,
+    markNoticeRead,
+    getNoticeReads,
     // Debug
     setDebugMode
 };

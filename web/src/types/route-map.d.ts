@@ -103,6 +103,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/config/notices': RouteRecordInfo<
+      '/config/notices',
+      '/config/notices',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
     '/config/shop': RouteRecordInfo<
       '/config/shop',
       '/config/shop',
@@ -441,6 +448,12 @@ declare module 'vue-router/auto-routes' {
     'src/pages/config/chain-plans.vue': {
       routes:
         | '/config/chain-plans'
+      views:
+        | never
+    }
+    'src/pages/config/notices.vue': {
+      routes:
+        | '/config/notices'
       views:
         | never
     }

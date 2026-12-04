@@ -51,6 +51,7 @@ export function useSidebar() {
       { title: '建筑管理', url: '/config/structure' },
       { title: '套餐配置', url: '/config/chain-plans' },
       { title: '称号配置', url: '/config/title-shop' },
+      { title: '公告管理', url: '/config/notices' },
     ]
 
     return [

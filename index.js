@@ -48,6 +48,7 @@ const guildModule = require('./src/guild');
 const motdModule = require('./src/motd');
 const blockModule = require('./src/block');
 const i18n = require('./src/i18n');
+const noticeModule = require('./src/notice');
 
 
 // ============ 插件注册 ============
@@ -1138,6 +1139,11 @@ function initAllConfigs() {
 		database: database, t: i18n.t, getSystemLanguage: function() { return config.language || 'zh_CN'; },
 		getPlayerSetting: getPlayerSetting
 	});
+	noticeModule.init({
+		getNotices: database.getNotices,
+		getLatestUnreadNotice: database.getLatestUnreadNotice,
+		markNoticeRead: database.markNoticeRead
+	});
 	chatModule.loadChatConfig();
 	chatModule.registerChatListener();
 	chatModule.startHeadShowLoop();
@@ -1522,6 +1528,16 @@ function onJoinHandler(player) {
 		}
 		} // end _ipVerifiedThisSession check
 	}
+
+	// 进服公告弹窗（在 IP 验证之后）
+	setTimeout(function() {
+		try {
+			var noticePlayer = mc.getPlayer(playerXUID);
+			if (noticePlayer) noticeModule.showUnreadNotice(noticePlayer);
+		} catch (e) {
+			logger.error('[Notice] 公告弹窗失败: ' + e.message);
+		}
+	}, 3000);
 
 	// 检查定期存款到期情况
 	try {
