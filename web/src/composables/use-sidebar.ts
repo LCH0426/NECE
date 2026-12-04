@@ -1,4 +1,4 @@
-import { Gamepad2Icon, ImageIcon, LayoutDashboardIcon, MessageSquareIcon, PaletteIcon, PictureInPicture2Icon, SettingsIcon, UserIcon, WrenchIcon } from '@lucide/vue'
+import { Gamepad2Icon, ImageIcon, LayoutDashboardIcon, MapIcon, MessageSquareIcon, PaletteIcon, PictureInPicture2Icon, SettingsIcon, UserIcon, WrenchIcon } from '@lucide/vue'
 import { ofetch } from 'ofetch'
 
 import type { NavGroup } from '@/components/app-sidebar/types'
@@ -29,15 +29,16 @@ export function useSidebar() {
   ]
 
   const navData = computed<NavGroup[]>(() => {
-    // 非管理员只显示留言板
+    // 非管理员显示常用入口
     if (!authStore.isAdmin) {
       return [
         {
           title: '管理',
           items: [
-            { title: '留言板', url: '/messages', icon: MessageSquareIcon },
+            { title: '关于我', url: '/players/profile', icon: UserIcon },
+            { title: '卫星图', url: '/map', icon: MapIcon },
             { title: '地图画', url: '/players/mapart', icon: ImageIcon },
-            { title: '个人信息', url: '/players/profile', icon: UserIcon },
+            { title: '留言板', url: '/messages', icon: MessageSquareIcon },
           ],
         },
       ]
@@ -79,9 +80,10 @@ export function useSidebar() {
             icon: SettingsIcon,
             items: configItems,
           },
-          { title: '留言板', url: '/messages', icon: MessageSquareIcon },
+          { title: '关于我', url: '/players/profile', icon: UserIcon },
+          { title: '卫星图', url: '/map', icon: MapIcon },
           { title: '地图画', url: '/players/mapart', icon: ImageIcon },
-          { title: '个人信息', url: '/players/profile', icon: UserIcon },
+          { title: '留言板', url: '/messages', icon: MessageSquareIcon },
         ],
       },
     ]

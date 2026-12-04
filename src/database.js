@@ -1311,6 +1311,32 @@ function sqlEnsureTable(prefix) {
     playerDb.exec('CREATE TABLE IF NOT EXISTS dm_' + prefix + ' (xuid TEXT PRIMARY KEY, data TEXT NOT NULL DEFAULT "{}")');
 }
 
+/** 读取网页地图设置（纯数据库） */
+function getMapSettingsSQL() {
+    if (!playerDb) return {};
+    try {
+        sqlEnsureTable('mapSettings');
+        return sqlGetAll('mapSettings');
+    } catch (e) {
+        return {};
+    }
+}
+
+/** 保存网页地图设置（纯数据库） */
+function saveMapSettingsSQL(settings) {
+    if (!playerDb) return false;
+    try {
+        sqlEnsureTable('mapSettings');
+        var keys = Object.keys(settings || {});
+        for (var i = 0; i < keys.length; i++) {
+            sqlSet('mapSettings', keys[i], settings[keys[i]]);
+        }
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
 module.exports = {
     initDatabase,
     saveDatabase,
@@ -1449,6 +1475,8 @@ module.exports = {
     sqlSet,
     sqlDelete,
     sqlEnsureTable,
+    getMapSettingsSQL,
+    saveMapSettingsSQL,
     // 地图画上传SQL
     addMapartImage,
     getMapartImages,

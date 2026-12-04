@@ -49,7 +49,7 @@ export function useAuth() {
 
         const redirect = router.currentRoute.value.query.redirect as string
         if (!redirect || redirect.startsWith('//')) {
-          router.push({ path: '/dashboard' })
+          router.push({ path: authStore.isAdmin ? '/dashboard' : '/players/profile' })
         }
         else {
           router.push(redirect)

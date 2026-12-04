@@ -75,6 +75,14 @@ export default defineConfig(({ mode }) => {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
+    server: {
+      proxy: {
+        '/api/v1': {
+          target: env.VITE_SERVER_API_URL || 'http://127.0.0.1:8080',
+          changeOrigin: true,
+        },
+      },
+    },
     build: {
       // Lightning CSS 会把手工编写的 backdrop-filter 降级重写为 -webkit- 前缀导致 Chromium 毛玻璃失效，用 esbuild 只压缩不改属性
       cssMinify: 'esbuild' as const,

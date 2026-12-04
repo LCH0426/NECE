@@ -59,6 +59,7 @@
     "motion-v": "2.2.0",
     "nprogress": "^0.2.0",
     "ofetch": "^1.5.1",
+    "ol": "^10.11.0",
     "pinia": "^3.0.4",
     "pinia-plugin-persistedstate": "^4.7.1",
     "reka-ui": "^2.9.6",

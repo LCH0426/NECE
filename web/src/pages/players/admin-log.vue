@@ -86,6 +86,8 @@ const EVENT_MAP: Record<string, string> = {
   'admin.title_shop_add': '添加称号配置',
   'admin.title_shop_update': '修改称号配置',
   'admin.title_shop_delete': '删除称号配置',
+  'admin.map_render': '渲染网页地图',
+  'admin.map_settings_update': '修改地图配置',
   'admin.player_data_delete': '删除玩家所有数据',
   'admin.maintenance_enable': '开启维护模式',
   'admin.maintenance_disable': '关闭维护模式',

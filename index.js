@@ -49,6 +49,7 @@ const motdModule = require('./src/motd');
 const blockModule = require('./src/block');
 const i18n = require('./src/i18n');
 const noticeModule = require('./src/notice');
+const mapModule = require('./src/map');
 
 
 // ============ 插件注册 ============
@@ -1143,6 +1144,21 @@ function initAllConfigs() {
 		markNoticeRead: database.markNoticeRead,
 		t: i18n.t,
 		getSystemLanguage: function() { return config.language || 'zh_CN'; }
+	});
+	mapModule.init({
+		isBackupRunning: backupModule.isBackupRunning,
+		getSettings: database.getMapSettingsSQL,
+		saveSettings: database.saveMapSettingsSQL,
+		getHomes: database.getAllHomesSQL,
+		getWarps: function() { return teleportModule.getWarpsData ? teleportModule.getWarpsData() : {}; },
+		getPlayerName: function(xuid) {
+			var p = playerData.players[xuid];
+			return p && p.name ? p.name : String(xuid);
+		},
+		getPlayerUid: function(xuid) {
+			var p = playerData.players[xuid];
+			return p && p.uid !== undefined ? String(p.uid) : '';
+		}
 	});
 	chatModule.loadChatConfig();
 	chatModule.registerChatListener();
@@ -2497,6 +2513,7 @@ function initWebServer() {
 			get: function() { return (titleShopDM.data && titleShopDM.data.items) || []; },
 			save: function(items) { titleShopDM.data = { items: items }; titleShopDM.save(true); }
 		});
+		webServer.setMapApi(mapModule);
 		webServer.setConsumeIpToken(consumeIpToken);
 		webServer.setHasWish(hasWish, hasWish ? wishModule : null, economyModule.writeEconomyLog);
 		webServer.setEconomyFunctions({

@@ -426,6 +426,12 @@ function setTitleShop(api) {
     _titleShopApi = api;
 }
 
+/** 网页地图接口（由 index.js 注入） */
+let _mapApi = null;
+function setMapApi(api) {
+    _mapApi = api;
+}
+
 // 维护模式函数引用（由 index.js 注入）
 let _getMaintenanceMode = null;
 let _setMaintenanceMode = null;
@@ -703,6 +709,17 @@ function createApp(webConfig) {
         });
     }
 
+    // 网页地图静态资源（带访问密钥校验，走 /api/v1 反代）
+    if (_mapApi && _mapApi.getKey && _mapApi.getDir) {
+        app.use('/api/v1/map/site/:key', function(req, res, next) {
+            if (req.params.key !== _mapApi.getKey()) return res.status(403).end();
+            next();
+        }, express.static(_mapApi.getDir()), function(req, res) {
+            // 缺失瓦片直接 404，避免落入全局 API 限流
+            res.status(404).end();
+        });
+    }
+
     const v1Router = createV1Routes(webConfig);
     app.use('/api/v1', globalApiLimiter, v1Router);
 
@@ -907,6 +924,7 @@ function createV1Routes(webConfig) {
             get: function() { return _chainPlansApi ? _chainPlansApi.get() : {}; },
             save: function(data) { if (_chainPlansApi) _chainPlansApi.save(data); }
         },
+        mapModule: _mapApi,
         titleShop: {
             get: function() { return _titleShopApi ? _titleShopApi.get() : []; },
             save: function(items) { if (_titleShopApi) _titleShopApi.save(items); }
@@ -968,6 +986,7 @@ function createV1Routes(webConfig) {
     require('./routes/mapart').registerRoutes(router, routeDeps);
     require('./routes/playtime').registerRoutes(router, routeDeps);
     require('./routes/notice').registerRoutes(router, routeDeps);
+    require('./routes/map').registerRoutes(router, routeDeps);
 
     // 赞助管理API由 wish 模块提供，仅在模块存在时注册
     if (_wishModuleRef && _wishModuleRef.registerApiRoutes) {
@@ -1084,5 +1103,6 @@ module.exports = {
     setConsumeIpToken,
     setChainPlans,
     setTitleShop,
+    setMapApi,
     setMaintenanceFunctions
 };

@@ -2,9 +2,11 @@
 import { useRouter } from 'vue-router'
 
 import Loading from '@/components/loading.vue'
+import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
-router.push({ name: '/dashboard/' })
+const authStore = useAuthStore()
+router.push({ path: authStore.isAdmin ? '/dashboard' : '/players/profile' })
 </script>
 
 <template>

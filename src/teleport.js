@@ -1613,6 +1613,7 @@ module.exports = {
 	showDeathPointMenu: showDeathPointMenu,
 	teleportToDeathPoint: teleportToDeathPoint,
 	getDeathPointData: function() { return deathPointData; },
+	getWarpsData: function() { return warpsData; },
 	safeTeleport: safeTeleport,
 	flushDirtyHomes: flushDirtyHomes,
 	flushDirtyDeathPoints: flushDirtyDeathPoints

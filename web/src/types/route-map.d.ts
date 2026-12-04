@@ -199,6 +199,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/map/': RouteRecordInfo<
+      '/map/',
+      '/map',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
     '/messages': RouteRecordInfo<
       '/messages',
       '/messages',
@@ -532,6 +539,12 @@ declare module 'vue-router/auto-routes' {
     'src/pages/errors/503.vue': {
       routes:
         | '/errors/503'
+      views:
+        | never
+    }
+    'src/pages/map/index.vue': {
+      routes:
+        | '/map/'
       views:
         | never
     }
