@@ -208,7 +208,7 @@ onMounted(() => {
 <template>
   <BasicPage title="白名单管理" description="管理服务器白名单" sticky>
     <template #actions>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <UiButton variant="outline" size="sm" @click="handleRefresh">
           刷新
         </UiButton>
@@ -252,8 +252,8 @@ onMounted(() => {
         <UiSpinner class="size-6" />
       </div>
 
-      <div v-else class="border rounded-lg">
-        <div class="grid grid-cols-[40px_1fr_1fr_120px_80px] gap-4 px-4 py-3 border-b text-xs text-muted-foreground font-medium items-center">
+      <div v-else class="border rounded-lg overflow-x-auto">
+        <div class="grid grid-cols-[40px_1fr_1fr_120px_80px] gap-4 px-4 py-3 border-b text-xs text-muted-foreground font-medium items-center min-w-[560px]">
           <UiCheckbox
             :model-value="isAllSelected || (isIndeterminate ? 'indeterminate' : false)"
             @update:model-value="toggleSelectAll"
@@ -269,7 +269,7 @@ onMounted(() => {
         <div
           v-for="item in whitelist"
           :key="item.name"
-          class="grid grid-cols-[40px_1fr_1fr_120px_80px] gap-4 px-4 py-3 border-b last:border-b-0 hover:bg-muted/30 items-center"
+          class="grid grid-cols-[40px_1fr_1fr_120px_80px] gap-4 px-4 py-3 border-b last:border-b-0 hover:bg-muted/30 items-center min-w-[560px]"
         >
           <UiCheckbox
             :model-value="selectedNames.has(item.name)"

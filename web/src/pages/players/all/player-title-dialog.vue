@@ -19,6 +19,14 @@ const activeTitle = ref<string | null>(null)
 const loading = ref(false)
 const newTitle = ref('')
 const addLoading = ref(false)
+const sendMail = ref(true)
+const mailContent = ref('')
+const mailTouched = ref(false)
+
+watch(newTitle, (val) => {
+  if (!mailTouched.value)
+    mailContent.value = val.trim() ? `您获得了一个新称号：「${val.trim()}」。` : ''
+})
 
 async function fetchTitles() {
   loading.value = true
@@ -42,10 +50,16 @@ async function handleAddTitle() {
     return
   addLoading.value = true
   try {
-    const res = await addPlayerTitle(props.player.xuid, newTitle.value.trim())
+    const title = newTitle.value.trim()
+    const res = await addPlayerTitle(props.player.xuid, title, {
+      sendMail: sendMail.value,
+      mailContent: sendMail.value ? mailContent.value : undefined,
+    })
     if (res.code === 200) {
-      toast.success('称号添加成功')
+      toast.success(res.data?.mailSent ? '称号添加成功，邮件已发送' : '称号添加成功')
       newTitle.value = ''
+      mailTouched.value = false
+      mailContent.value = ''
       fetchTitles()
     }
     else {
@@ -124,6 +138,23 @@ onMounted(() => {
           </UiButton>
         </div>
 
+        <div class="space-y-2 rounded-lg border p-3">
+          <div class="flex items-center gap-2">
+            <UiCheckbox
+              :model-value="sendMail"
+              @update:model-value="(v: any) => { sendMail = !!v }"
+            />
+            <span class="text-sm font-medium">同时发送邮件通知</span>
+          </div>
+          <UiTextarea
+            v-if="sendMail"
+            v-model="mailContent"
+            :rows="3"
+            placeholder="邮件内容"
+            @update:model-value="mailTouched = true"
+          />
+        </div>
+
         <div v-if="loading" class="flex justify-center py-4">
           <UiSpinner class="size-5" />
         </div>
@@ -138,13 +169,13 @@ onMounted(() => {
             :key="title"
             class="flex items-center justify-between rounded-md border px-3 py-2"
           >
-            <div class="flex items-center gap-2">
-              <span class="text-sm">{{ title }}</span>
-              <UiBadge v-if="title === activeTitle" variant="default" class="text-xs">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              <span class="text-sm truncate">{{ title }}</span>
+              <UiBadge v-if="title === activeTitle" variant="default" class="text-xs shrink-0">
                 当前
               </UiBadge>
             </div>
-            <div class="flex items-center gap-1">
+            <div class="flex items-center gap-1 shrink-0">
               <UiButton
                 v-if="title !== activeTitle"
                 variant="ghost"

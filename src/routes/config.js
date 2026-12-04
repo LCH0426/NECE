@@ -362,6 +362,175 @@ function registerRoutes(router, d) {
     });
 
     } // end hasWish
+
+    // ===== 连锁挖矿套餐配置 =====
+    const CHAIN_PLAN_KEYS = ['free', 'lite', 'standard', 'pro', 'max', 'ultra'];
+
+    // 获取套餐配置
+    router.get('/chain-plans', d.adminAuth, function(req, res) {
+        try {
+            const plans = (d.chainPlans && d.chainPlans.get()) || {};
+            res.json({ code: 200, data: plans });
+        } catch (e) {
+            res.status(500).json({ code: 500, msg: '获取套餐配置失败: ' + e.message });
+        }
+    });
+
+    // 更新套餐配置（仅价格与额度，固定六档套餐）
+    router.put('/chain-plans', d.adminAuth, d.configLimiter, function(req, res) {
+        try {
+            const body = req.body || {};
+            const current = (d.chainPlans && d.chainPlans.get()) || {};
+            const next = {};
+            for (let i = 0; i < CHAIN_PLAN_KEYS.length; i++) {
+                const key = CHAIN_PLAN_KEYS[i];
+                const src = Object.assign({}, current[key] || {});
+                const input = body[key] || {};
+                if (input.price !== undefined) {
+                    const price = Number(input.price);
+                    if (!isFinite(price) || price < 0 || !Number.isInteger(price)) {
+                        return res.status(400).json({ code: 400, msg: key + ' 的价格必须为非负整数' });
+                    }
+                    src.price = price;
+                }
+                if (input.dailyLimit !== undefined) {
+                    if (key === 'ultra') {
+                        src.dailyLimit = 0;
+                    } else {
+                        const limit = Number(input.dailyLimit);
+                        if (!isFinite(limit) || limit < 0 || !Number.isInteger(limit)) {
+                            return res.status(400).json({ code: 400, msg: key + ' 的额度必须为非负整数' });
+                        }
+                        src.dailyLimit = limit;
+                    }
+                }
+                if (src.duration === undefined) {
+                    src.duration = (key === 'free' || key === 'ultra') ? 0 : 7;
+                } else {
+                    src.duration = key === 'ultra' ? 0 : (Number(src.duration) || 0);
+                }
+                next[key] = src;
+            }
+            if (d.chainPlans && d.chainPlans.save) d.chainPlans.save(next);
+            d.logStore.append('admin.chain_plans_update', {
+                admin: req.user.uid,
+                ip: d.getClientIp(req),
+                target: '套餐配置',
+                detail: JSON.stringify(next)
+            });
+            res.json({ code: 200, msg: '套餐配置已保存', data: next });
+        } catch (e) {
+            res.status(500).json({ code: 500, msg: '保存套餐配置失败: ' + e.message });
+        }
+    });
+
+    // ===== 称号商店 =====
+    const TITLE_SHOP_LIMIT = 100;
+
+    function normalizeTitleName(name) {
+        return String(name || '').replace(/§[0-9a-fk-or]/gi, '').toLowerCase();
+    }
+
+    function validateTitleItem(name, cost) {
+        const title = String(name || '').trim();
+        if (!title || title.length > 20) return { error: '称号名称需为 1-20 个字符' };
+        const plain = normalizeTitleName(title);
+        if (!plain) return { error: '称号名称不能只包含颜色代码' };
+        const price = Math.floor(Number(cost));
+        if (!isFinite(price) || price < 0) return { error: '价格必须为非负整数' };
+        return { name: title, cost: price, plain: plain };
+    }
+
+    function getTitleShopItems() {
+        const items = (d.titleShop && d.titleShop.get()) || [];
+        return Array.isArray(items) ? items : [];
+    }
+
+    // 获取称号商店列表
+    router.get('/title-shop', d.adminAuth, function(req, res) {
+        try {
+            res.json({ code: 200, data: getTitleShopItems() });
+        } catch (e) {
+            res.status(500).json({ code: 500, msg: '获取称号商店失败: ' + e.message });
+        }
+    });
+
+    // 新增称号
+    router.post('/title-shop', d.adminAuth, d.writeLimiter, function(req, res) {
+        try {
+            const items = getTitleShopItems();
+            if (items.length >= TITLE_SHOP_LIMIT) {
+                return res.status(400).json({ code: 400, msg: '称号数量已达上限 ' + TITLE_SHOP_LIMIT });
+            }
+            const v = validateTitleItem(req.body.name, req.body.cost);
+            if (v.error) return res.status(400).json({ code: 400, msg: v.error });
+            if (items.some(it => normalizeTitleName(it.name) === v.plain)) {
+                return res.status(400).json({ code: 400, msg: '该称号已存在' });
+            }
+            items.push({ name: v.name, cost: v.cost });
+            if (d.titleShop && d.titleShop.save) d.titleShop.save(items);
+            d.logStore.append('admin.title_shop_add', {
+                admin: req.user.uid,
+                ip: d.getClientIp(req),
+                target: v.name,
+                detail: '价格=' + v.cost
+            });
+            res.json({ code: 200, msg: '添加成功', data: items });
+        } catch (e) {
+            res.status(500).json({ code: 500, msg: '添加称号失败: ' + e.message });
+        }
+    });
+
+    // 修改称号名称或价格
+    router.put('/title-shop/:index', d.adminAuth, d.writeLimiter, function(req, res) {
+        try {
+            const idx = parseInt(req.params.index);
+            const items = getTitleShopItems();
+            if (isNaN(idx) || idx < 0 || idx >= items.length) {
+                return res.status(404).json({ code: 404, msg: '称号不存在' });
+            }
+            const name = req.body.name !== undefined ? req.body.name : items[idx].name;
+            const cost = req.body.cost !== undefined ? req.body.cost : items[idx].cost;
+            const v = validateTitleItem(name, cost);
+            if (v.error) return res.status(400).json({ code: 400, msg: v.error });
+            if (items.some((it, i) => i !== idx && normalizeTitleName(it.name) === v.plain)) {
+                return res.status(400).json({ code: 400, msg: '该称号已存在' });
+            }
+            items[idx] = { name: v.name, cost: v.cost };
+            if (d.titleShop && d.titleShop.save) d.titleShop.save(items);
+            d.logStore.append('admin.title_shop_update', {
+                admin: req.user.uid,
+                ip: d.getClientIp(req),
+                target: v.name,
+                detail: '价格=' + v.cost
+            });
+            res.json({ code: 200, msg: '修改成功', data: items });
+        } catch (e) {
+            res.status(500).json({ code: 500, msg: '修改称号失败: ' + e.message });
+        }
+    });
+
+    // 删除称号
+    router.delete('/title-shop/:index', d.adminAuth, d.writeLimiter, function(req, res) {
+        try {
+            const idx = parseInt(req.params.index);
+            const items = getTitleShopItems();
+            if (isNaN(idx) || idx < 0 || idx >= items.length) {
+                return res.status(404).json({ code: 404, msg: '称号不存在' });
+            }
+            const removed = items.splice(idx, 1)[0];
+            if (d.titleShop && d.titleShop.save) d.titleShop.save(items);
+            d.logStore.append('admin.title_shop_delete', {
+                admin: req.user.uid,
+                ip: d.getClientIp(req),
+                target: removed && removed.name ? removed.name : '',
+                detail: ''
+            });
+            res.json({ code: 200, msg: '删除成功', data: items });
+        } catch (e) {
+            res.status(500).json({ code: 500, msg: '删除称号失败: ' + e.message });
+        }
+    });
 }
 
 module.exports = { registerRoutes };

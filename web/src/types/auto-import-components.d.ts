@@ -413,6 +413,7 @@ declare module 'vue' {
     UiTooltipContent: typeof import('./../components/ui/tooltip/TooltipContent.vue')['default']
     UiTooltipProvider: typeof import('./../components/ui/tooltip/TooltipProvider.vue')['default']
     UiTooltipTrigger: typeof import('./../components/ui/tooltip/TooltipTrigger.vue')['default']
+    XuidCell: typeof import('./../components/xuid-cell.vue')['default']
   }
 }
 
@@ -819,4 +820,5 @@ declare global {
   const UiTooltipContent: typeof import('./../components/ui/tooltip/TooltipContent.vue')['default']
   const UiTooltipProvider: typeof import('./../components/ui/tooltip/TooltipProvider.vue')['default']
   const UiTooltipTrigger: typeof import('./../components/ui/tooltip/TooltipTrigger.vue')['default']
+  const XuidCell: typeof import('./../components/xuid-cell.vue')['default']
 }

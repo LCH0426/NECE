@@ -6,6 +6,7 @@ import { h } from 'vue'
 import type { IPlayer } from '@/services/api/player.api'
 
 import { DataTableColumnHeader } from '@/components/data-table'
+import XuidCell from '@/components/xuid-cell.vue'
 import Badge from '@/components/ui/badge/Badge.vue'
 import UiButton from '@/components/ui/button/Button.vue'
 import UiDropdownMenu from '@/components/ui/dropdown-menu/DropdownMenu.vue'
@@ -20,6 +21,14 @@ function formatPlayTime(seconds: number): string {
   if (hours > 0)
     return `${hours}h ${minutes}m`
   return `${minutes}m`
+}
+
+function formatLastLogin(ts: number): string {
+  if (!ts)
+    return '-'
+  const d = new Date(ts)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
 }
 
 export const columns: ColumnDef<IPlayer>[] = [
@@ -43,7 +52,7 @@ export const columns: ColumnDef<IPlayer>[] = [
   {
     accessorKey: 'xuid',
     header: () => h('div', { class: 'text-sm font-medium' }, 'XUID'),
-    cell: ({ row }) => h('div', { class: 'font-mono text-xs' }, row.getValue('xuid')),
+    cell: ({ row }) => h(XuidCell, { xuid: String(row.original.xuid) }),
     enableSorting: false,
     enablePinning: false,
     enableResizing: true,
@@ -81,9 +90,18 @@ export const columns: ColumnDef<IPlayer>[] = [
     enableResizing: true,
   },
   {
+    accessorKey: 'lastLogin',
+    header: ({ column }) => h(DataTableColumnHeader<IPlayer>, {
+      column,
+      title: '最后登录',
+    }),
+    cell: ({ row }) => h('div', { class: 'font-mono text-xs whitespace-nowrap' }, formatLastLogin(row.original.lastLogin || 0)),
+    enableResizing: true,
+  },
+  {
     accessorKey: 'lastIp',
     header: () => h('div', { class: 'text-sm font-medium' }, '上次IP'),
-    cell: ({ row }) => h('div', { class: 'font-mono text-xs' }, row.original.lastIp || '-'),
+    cell: ({ row }) => h('div', { class: 'font-mono text-xs truncate max-w-[180px]' }, row.original.lastIp || '-'),
     enableSorting: false,
     enablePinning: false,
     enableResizing: true,
@@ -101,6 +119,7 @@ export const columns: ColumnDef<IPlayer>[] = [
     header: () => h('div', {}, '操作'),
     cell: ({ row }) => {
       const openMoneyDialog = inject<(player: IPlayer) => void>('openMoneyDialog')
+      const openPlanDialog = inject<(player: IPlayer) => void>('openPlanDialog')
       const openDetailDialog = inject<(player: IPlayer) => void>('openDetailDialog')
       const openInventoryDialog = inject<(player: IPlayer) => void>('openInventoryDialog')
       const openBanDialog = inject<(player: IPlayer) => void>('openBanDialog')
@@ -119,6 +138,7 @@ export const columns: ColumnDef<IPlayer>[] = [
           h(UiDropdownMenuContent, { align: 'end' }, {
             default: () => [
               h(UiDropdownMenuItem, { onClick: () => openMoneyDialog?.(row.original) }, { default: () => '经济管理' }),
+              h(UiDropdownMenuItem, { onClick: () => openPlanDialog?.(row.original) }, { default: () => '套餐配置' }),
               h(UiDropdownMenuItem, { onClick: () => openInventoryDialog?.(row.original) }, { default: () => '背包查询' }),
               h(UiDropdownMenuItem, { onClick: () => openTitleDialog?.(row.original) }, { default: () => '称号管理' }),
               h(UiDropdownMenuItem, { onClick: () => openHeatmapDialog?.(row.original) }, { default: () => '热力图' }),

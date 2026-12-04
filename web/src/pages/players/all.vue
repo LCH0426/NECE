@@ -15,6 +15,7 @@ import PlayerDetailDialog from './all/player-detail-dialog.vue'
 import PlayerHeatmapDialog from './all/player-heatmap-dialog.vue'
 import PlayerInventoryDialog from './all/player-inventory-dialog.vue'
 import PlayerMoneyDialog from './all/player-money-dialog.vue'
+import PlayerPlanDialog from './all/player-plan-dialog.vue'
 import PlayerTitleDialog from './all/player-title-dialog.vue'
 import PlayerToolboxDialog from './all/player-toolbox-dialog.vue'
 import PlayerUidDialog from './all/player-uid-dialog.vue'
@@ -37,6 +38,7 @@ const filterBanned = ref(false)
 
 const selectedPlayer = ref<IPlayer | null>(null)
 const moneyDialogOpen = ref(false)
+const planDialogOpen = ref(false)
 const detailDialogOpen = ref(false)
 const inventoryDialogOpen = ref(false)
 const inventoryDialogRef = ref<{ fetchInventory: () => void } | null>(null)
@@ -134,6 +136,21 @@ async function fetchPlayers() {
       const res = await getPlayersRankBalance({
         page: currentPage.value,
         pageSize: pageSize.value,
+        order: sortOrder.value,
+      })
+      if (res.code === 200) {
+        allPlayers.value = res.data.players
+        total.value = res.data.pagination.total
+        await supplementPlayerDetails()
+        updateOnlineStatus()
+      }
+    }
+    else if (sortField.value === 'lastLogin') {
+      const res = await getPlayers({
+        page: currentPage.value,
+        pageSize: pageSize.value,
+        search: searchQuery.value || undefined,
+        sort: 'lastLogin',
         order: sortOrder.value,
       })
       if (res.code === 200) {
@@ -259,6 +276,11 @@ function handleSortingChange(field: string, order: 'asc' | 'desc') {
 function openMoneyDialog(player: IPlayer) {
   selectedPlayer.value = player
   moneyDialogOpen.value = true
+}
+
+function openPlanDialog(player: IPlayer) {
+  selectedPlayer.value = player
+  planDialogOpen.value = true
 }
 
 function openDetailDialog(player: IPlayer) {
@@ -405,6 +427,7 @@ const tableProps = reactive({
 const table = useGenerateVueTable<IPlayer>(tableProps)
 
 provide('openMoneyDialog', openMoneyDialog)
+provide('openPlanDialog', openPlanDialog)
 provide('openDetailDialog', openDetailDialog)
 provide('openInventoryDialog', openInventoryDialog)
 provide('openBanDialog', openBanDialog)
@@ -508,11 +531,11 @@ async function handleDeleteData() {
 <template>
   <BasicPage title="所有玩家" description="查看所有已注册的玩家" sticky>
     <template #actions>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <UiInput
           v-model="searchQuery"
           placeholder="搜索 UID / 玩家名 / XUID"
-          class="w-[250px]"
+          class="w-full sm:w-[250px]"
           @keydown.enter="handleSearch"
         />
         <UiButton variant="outline" size="icon" @click="handleSearch">
@@ -540,6 +563,12 @@ async function handleDeleteData() {
       v-model:open="moneyDialogOpen"
       :player="selectedPlayer"
       @success="handleMoneySuccess"
+    />
+    <PlayerPlanDialog
+      v-if="selectedPlayer"
+      v-model:open="planDialogOpen"
+      :player="selectedPlayer"
+      @success="fetchPlayers"
     />
     <PlayerDetailDialog
       v-if="selectedPlayer"

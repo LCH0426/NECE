@@ -755,7 +755,9 @@ function showNetworkInfoForm(player) {
 	const playerInfo = pd.players[playerXUID] || {};
 	const device = player.getDevice();
 
-	const ip = (device && device.ip) ? U.stripIpPort(device.ip) : t(lang, 'pc.unknown');
+	// 优先显示已获取的真实公网 IP，未获取时回退连接 IP
+	const deviceIp = (device && device.ip) ? U.normalizeIp(device.ip) : '';
+	const ip = playerInfo.lastIp ? U.normalizeIp(playerInfo.lastIp) : (deviceIp || t(lang, 'pc.unknown'));
 	let networkType = U.getNetworkType(ip);
 	let avgPing = (device && device.avgPing !== undefined) ? device.avgPing : 'N/A';
 	let avgPacketLoss = (device && device.avgPacketLoss !== undefined) ? (device.avgPacketLoss * 100).toFixed(1) + '%' : 'N/A';
@@ -805,7 +807,10 @@ function showNetworkInfoForm(player) {
 			content += '-------------------------\n';
 			otherPlayers.forEach(function(p) {
 				const pDevice = p.getDevice();
-				const pIp = (pDevice && pDevice.ip) ? U.stripIpPort(pDevice.ip) : t(lang, 'pc.unknown');
+				const pInfo = pd.players[p.xuid] || {};
+				const pDeviceIp = (pDevice && pDevice.ip) ? U.normalizeIp(pDevice.ip) : '';
+				// 优先显示真实公网 IP，未获取时回退连接 IP
+				const pIp = pInfo.lastIp ? U.normalizeIp(pInfo.lastIp) : (pDeviceIp || t(lang, 'pc.unknown'));
 				const pType = U.getNetworkType(pIp);
 				const pPing = (pDevice && pDevice.avgPing !== undefined) ? pDevice.avgPing + 'ms' : 'N/A';
 				content += '§b' + p.name + ' §f- ' + pIp + ' §f(' + pType + ' §a' + pPing + '§f)\n';

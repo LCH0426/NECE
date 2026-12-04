@@ -100,9 +100,9 @@ function goToLastPage() {
 </script>
 
 <template>
-  <div class="flex items-center justify-between px-2 py-2 bg-background">
+  <div class="flex flex-wrap items-center justify-between gap-2 px-2 py-2 bg-background">
     <div class="flex-1" />
-    <div class="flex items-center space-x-6 lg:space-x-8">
+    <div class="flex flex-wrap items-center gap-3 sm:gap-6 lg:gap-8">
       <div class="flex items-center space-x-2">
         <p class="hidden text-sm font-medium line-clamp-1 md:block">
           每页行数

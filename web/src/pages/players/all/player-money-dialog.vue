@@ -430,8 +430,8 @@ watch(() => props.open, (val) => {
         </div>
 
         <!-- 交易明细 -->
-        <div class="rounded-lg border">
-          <div class="flex items-center justify-between px-3 py-2 border-b">
+        <div class="rounded-lg border overflow-x-auto">
+          <div class="flex items-center justify-between px-3 py-2 border-b min-w-[560px]">
             <span class="text-sm font-medium">交易明细</span>
             <div class="flex items-center gap-2">
               <UiButton
@@ -458,7 +458,7 @@ watch(() => props.open, (val) => {
             暂无交易记录
           </div>
           <template v-else>
-            <div class="grid grid-cols-[150px_80px_110px_120px_1fr] items-center gap-2 px-3 py-2 text-xs font-medium text-muted-foreground bg-muted/40 border-b">
+            <div class="grid grid-cols-[150px_80px_110px_120px_1fr] items-center gap-2 px-3 py-2 text-xs font-medium text-muted-foreground bg-muted/40 border-b min-w-[560px]">
               <span>时间</span>
               <span class="text-center">动作</span>
               <span>变动</span>
@@ -469,7 +469,7 @@ watch(() => props.open, (val) => {
               <div
                 v-for="(item, index) in pagedPoints"
                 :key="`${item.ts}-${index}`"
-                class="grid grid-cols-[150px_80px_110px_120px_1fr] items-center gap-2 px-3 py-2 text-xs hover:bg-muted/30"
+                class="grid grid-cols-[150px_80px_110px_120px_1fr] items-center gap-2 px-3 py-2 text-xs hover:bg-muted/30 min-w-[560px]"
               >
                 <span class="font-mono text-muted-foreground whitespace-nowrap">{{ item.time }}</span>
                 <span class="inline-flex items-center rounded-md border px-1.5 py-0.5 font-semibold justify-center">

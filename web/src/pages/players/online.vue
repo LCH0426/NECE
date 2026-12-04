@@ -19,7 +19,9 @@ import PlayerDetailDialog from '@/pages/players/all/player-detail-dialog.vue'
 import PlayerHeatmapDialog from '@/pages/players/all/player-heatmap-dialog.vue'
 import PlayerInventoryDialog from '@/pages/players/all/player-inventory-dialog.vue'
 import PlayerMoneyDialog from '@/pages/players/all/player-money-dialog.vue'
+import PlayerPlanDialog from '@/pages/players/all/player-plan-dialog.vue'
 import PlayerTitleDialog from '@/pages/players/all/player-title-dialog.vue'
+import XuidCell from '@/components/xuid-cell.vue'
 import { useBanApi } from '@/services/api/ban.api'
 import { usePlayerApi } from '@/services/api/player.api'
 
@@ -63,6 +65,7 @@ async function fetchOnline() {
 
 const gamemodeDialogOpen = ref(false)
 const moneyDialogOpen = ref(false)
+const planDialogOpen = ref(false)
 const popupDialogOpen = ref(false)
 const kickDialogOpen = ref(false)
 const crashDialogOpen = ref(false)
@@ -95,7 +98,7 @@ function onlinePlayerToIPlayer(p: IOnlinePlayer): IPlayer {
   }
 }
 
-function openActionDialog(player: IOnlinePlayer, type: 'gamemode' | 'money' | 'popup' | 'kick' | 'crash' | 'ban' | 'lightning' | 'inventory' | 'title' | 'detail' | 'heatmap') {
+function openActionDialog(player: IOnlinePlayer, type: 'gamemode' | 'money' | 'plan' | 'popup' | 'kick' | 'crash' | 'ban' | 'lightning' | 'inventory' | 'title' | 'detail' | 'heatmap') {
   selectedPlayer.value = player
   actionResult.value = ''
   actionError.value = ''
@@ -104,6 +107,9 @@ function openActionDialog(player: IOnlinePlayer, type: 'gamemode' | 'money' | 'p
   }
   else if (type === 'money') {
     moneyDialogOpen.value = true
+  }
+  else if (type === 'plan') {
+    planDialogOpen.value = true
   }
   else if (type === 'popup') {
     popupDialogOpen.value = true
@@ -338,7 +344,14 @@ const columns: ColumnDef<IOnlinePlayer>[] = [
   {
     accessorKey: 'xuid',
     header: () => h('div', { class: 'text-sm font-medium' }, 'XUID'),
-    cell: ({ row }) => h('div', { class: 'font-mono text-xs' }, row.getValue('xuid')),
+    cell: ({ row }) => h(XuidCell, { xuid: String(row.original.xuid) }),
+    enableSorting: false,
+    enableResizing: true,
+  },
+  {
+    accessorKey: 'lastIp',
+    header: () => h('div', { class: 'text-sm font-medium' }, 'IP'),
+    cell: ({ row }) => h('div', { class: 'font-mono text-xs truncate max-w-[180px]' }, row.original.lastIp || row.original.ip || '-'),
     enableSorting: false,
     enableResizing: true,
   },
@@ -394,6 +407,7 @@ const columns: ColumnDef<IOnlinePlayer>[] = [
               h(UiDropdownMenuItem, { onClick: () => openActionDialog(row.original, 'heatmap') }, { default: () => '游戏时长热力图' }),
               h(UiDropdownMenuItem, { onClick: () => openActionDialog(row.original, 'gamemode') }, { default: () => '修改游戏模式' }),
               h(UiDropdownMenuItem, { onClick: () => openActionDialog(row.original, 'money') }, { default: () => '经济管理' }),
+              h(UiDropdownMenuItem, { onClick: () => openActionDialog(row.original, 'plan') }, { default: () => '套餐配置' }),
               h(UiDropdownMenuItem, { onClick: () => openActionDialog(row.original, 'popup') }, { default: () => '发送消息' }),
               h(UiDropdownMenuItem, { onClick: () => openActionDialog(row.original, 'inventory') }, { default: () => '背包查询' }),
               h(UiDropdownMenuItem, { onClick: () => openActionDialog(row.original, 'title') }, { default: () => '称号管理' }),
@@ -440,7 +454,7 @@ onUnmounted(() => {
 <template>
   <BasicPage title="在线玩家" description="查看当前在线的玩家列表" sticky>
     <template #actions>
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3">
         <span class="text-sm text-muted-foreground">
           在线人数: <span class="font-mono font-bold text-foreground">{{ onlineCount }}</span>
         </span>
@@ -510,6 +524,13 @@ onUnmounted(() => {
       v-model:open="moneyDialogOpen"
       :player="selectedPlayerAsIPlayer"
       @success="handleMoneySuccess"
+    />
+
+    <PlayerPlanDialog
+      v-if="selectedPlayerAsIPlayer"
+      v-model:open="planDialogOpen"
+      :player="selectedPlayerAsIPlayer"
+      @success="fetchOnline"
     />
 
     <UiDialog v-model:open="popupDialogOpen" @update:open="(v: boolean) => { if (!v) resetDialogState() }">

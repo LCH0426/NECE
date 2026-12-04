@@ -96,6 +96,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/config/chain-plans': RouteRecordInfo<
+      '/config/chain-plans',
+      '/config/chain-plans',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
     '/config/shop': RouteRecordInfo<
       '/config/shop',
       '/config/shop',
@@ -106,6 +113,13 @@ declare module 'vue-router/auto-routes' {
     '/config/structure': RouteRecordInfo<
       '/config/structure',
       '/config/structure',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/config/title-shop': RouteRecordInfo<
+      '/config/title-shop',
+      '/config/title-shop',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -201,6 +215,7 @@ declare module 'vue-router/auto-routes' {
       | '/players/all/player-heatmap-dialog'
       | '/players/all/player-inventory-dialog'
       | '/players/all/player-money-dialog'
+      | '/players/all/player-plan-dialog'
       | '/players/all/player-title-dialog'
       | '/players/all/player-toolbox-dialog'
       | '/players/all/player-uid-dialog'
@@ -229,6 +244,13 @@ declare module 'vue-router/auto-routes' {
     '/players/all/player-money-dialog': RouteRecordInfo<
       '/players/all/player-money-dialog',
       '/players/all/player-money-dialog',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '/players/all/player-plan-dialog': RouteRecordInfo<
+      '/players/all/player-plan-dialog',
+      '/players/all/player-plan-dialog',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -416,6 +438,12 @@ declare module 'vue-router/auto-routes' {
       views:
         | never
     }
+    'src/pages/config/chain-plans.vue': {
+      routes:
+        | '/config/chain-plans'
+      views:
+        | never
+    }
     'src/pages/config/shop.vue': {
       routes:
         | '/config/shop'
@@ -425,6 +453,12 @@ declare module 'vue-router/auto-routes' {
     'src/pages/config/structure.vue': {
       routes:
         | '/config/structure'
+      views:
+        | never
+    }
+    'src/pages/config/title-shop.vue': {
+      routes:
+        | '/config/title-shop'
       views:
         | never
     }
@@ -507,6 +541,7 @@ declare module 'vue-router/auto-routes' {
         | '/players/all/player-heatmap-dialog'
         | '/players/all/player-inventory-dialog'
         | '/players/all/player-money-dialog'
+        | '/players/all/player-plan-dialog'
         | '/players/all/player-title-dialog'
         | '/players/all/player-toolbox-dialog'
         | '/players/all/player-uid-dialog'
@@ -534,6 +569,12 @@ declare module 'vue-router/auto-routes' {
     'src/pages/players/all/player-money-dialog.vue': {
       routes:
         | '/players/all/player-money-dialog'
+      views:
+        | never
+    }
+    'src/pages/players/all/player-plan-dialog.vue': {
+      routes:
+        | '/players/all/player-plan-dialog'
       views:
         | never
     }

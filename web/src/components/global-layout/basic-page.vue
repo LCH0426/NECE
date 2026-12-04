@@ -18,7 +18,7 @@ defineProps<LayoutHeaderProps>()
       </template>
     </BasicHeader>
 
-    <main class="py-4">
+    <main class="py-4 min-w-0">
       <slot />
     </main>
   </main>

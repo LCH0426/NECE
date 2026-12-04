@@ -181,7 +181,7 @@ onMounted(async () => {
 <template>
   <BasicPage title="行为日志" description="查看玩家行为日志" sticky>
     <template #actions>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <UiButton variant="outline" size="sm" :disabled="loading" @click="handleRefresh">
           <RefreshCwIcon class="size-4 mr-1" />
           刷新

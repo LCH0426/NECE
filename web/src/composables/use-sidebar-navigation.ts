@@ -155,9 +155,16 @@ export function useSidebarNavigation(navMain: Readonly<NavGroup[]>) {
 
   /**
    * Load navigation path from sessionStorage
+   * Invalid or stale paths are cleared to avoid an empty side menu
    */
   function loadNavigationPath() {
-    navigationPath.value = savedNavigationPath.value ?? []
+    const saved = savedNavigationPath.value ?? []
+    if (saved.length > 0 && !findItemByPath(saved)) {
+      navigationPath.value = []
+      clearNavigationPath()
+      return
+    }
+    navigationPath.value = saved
   }
 
   /**
@@ -172,13 +179,12 @@ export function useSidebarNavigation(navMain: Readonly<NavGroup[]>) {
     loadNavigationPath()
   })
 
-  // Optionally clear navigation path when route changes to a leaf menu item
-  // This prevents staying in a nested menu view when directly navigating to a page
+  // Reset to root when navigating to a page, so the side menu never stays stuck in a nested level
   watch(
     () => route.path,
     () => {
-      // Note: You could add logic here to auto-reset navigation when navigating to a page
-      // For now, we keep the navigation state when route changes
+      if (navigationPath.value.length > 0)
+        reset()
     },
   )
 

@@ -441,8 +441,8 @@ onMounted(() => {
       </div>
 
       <!-- 备份列表 -->
-      <div class="border rounded-lg">
-        <div class="grid grid-cols-[40px_1fr_120px_120px_160px_80px] gap-4 px-4 py-3 border-b text-xs text-muted-foreground font-medium items-center">
+      <div class="border rounded-lg overflow-x-auto">
+        <div class="grid grid-cols-[40px_1fr_120px_120px_160px_80px] gap-4 px-4 py-3 border-b text-xs text-muted-foreground font-medium items-center min-w-[680px]">
           <UiCheckbox
             :model-value="isAllSelected || (isIndeterminate ? 'indeterminate' : false)"
             @update:model-value="toggleSelectAll"
@@ -459,7 +459,7 @@ onMounted(() => {
         <div
           v-for="item in currentBackups"
           :key="item.filename"
-          class="grid grid-cols-[40px_1fr_120px_120px_160px_80px] gap-4 px-4 py-3 border-b last:border-b-0 hover:bg-muted/30 items-center"
+          class="grid grid-cols-[40px_1fr_120px_120px_160px_80px] gap-4 px-4 py-3 border-b last:border-b-0 hover:bg-muted/30 items-center min-w-[680px]"
         >
           <UiCheckbox
             :model-value="selectedFilenames.has(item.filename)"

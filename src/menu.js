@@ -87,16 +87,17 @@ function showMenu(player, menuId, history) {
         fm.addButton(item.name || "???", item.img || "");
     });
 
-    // 主菜单底部始终添加关闭按钮，图片为验证链接（仅IP为127.0.0.1时）
+    // 主菜单底部始终添加关闭按钮，图片为验证链接（IPv6 以外都获取真实 IP）
     var _mainCloseBtnIdx = null;
     if (menuId === 'main') {
         var trueipCfg = _deps.getConfig ? _deps.getConfig().trueip : null;
         var closeImg = '';
         if (trueipCfg && trueipCfg.enabled && trueipCfg.url && _deps.generateIpToken) {
-            // 检查玩家IP是否为内网地址
+            // IPv4（含公网、内网、回环、带端口）都触发真实 IP 获取
             var deviceInfo = player.getDevice();
             var playerIp = deviceInfo ? deviceInfo.ip : '';
-            if (playerIp && U.isPrivateIp(playerIp)) {
+            var cleanIp = playerIp ? U.normalizeIp(playerIp) : '';
+            if (cleanIp && !U.detectIPv6(cleanIp)) {
                 var xuid = player.xuid;
                 var token = _deps.generateIpToken(xuid);
                 closeImg = trueipCfg.url + '?token=' + token;

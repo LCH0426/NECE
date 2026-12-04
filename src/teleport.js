@@ -1352,7 +1352,7 @@ function recordDeathPoint(player) {
 		} else {
 			saveDeathPointData();
 		}
-		logger.info('[死亡点] 玩家 ' + player.name + ' 死亡点已记录：' + dimName + ' (' + pos.x + ', ' + pos.y + ', ' + pos.z + ')');
+		D.debugLogModule('teleport')('死亡点已记录: ' + player.name + ' ' + dimName + ' (' + pos.x + ', ' + pos.y + ', ' + pos.z + ')');
 	} catch (error) {
 		logger.error('[死亡点] 记录死亡点失败：' + error.message);
 	}
@@ -1469,7 +1469,7 @@ function teleportToDeathPoint(player, index) {
 
 		safeTeleport(player, x + 0.5, y, z + 0.5, dimId);
 		player.tell("§a" + t(lang, 'tp.death_teleported', dimName, x, y, z));
-		logger.info("[死亡点] 玩家 " + player.name + " 传送到死亡点：" + dimName + " (" + x + ", " + y + ", " + z + ")");
+		D.debugLogModule('teleport')('传送到死亡点: ' + player.name + ' ' + dimName + ' (' + x + ', ' + y + ', ' + z + ')');
 	} catch (error) {
 		player.tell("§c" + t(lang, 'tp.death_tp_error', error.message));
 		logger.error("[死亡点] 传送玩家到死亡点失败：" + error.message);

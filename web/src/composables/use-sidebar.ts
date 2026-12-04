@@ -49,6 +49,8 @@ export function useSidebar() {
       { title: 'CDK管理', url: '/config/cdk' },
       { title: '备份管理', url: '/config/backup' },
       { title: '建筑管理', url: '/config/structure' },
+      { title: '套餐配置', url: '/config/chain-plans' },
+      { title: '称号配置', url: '/config/title-shop' },
     ]
 
     return [

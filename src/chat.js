@@ -214,7 +214,12 @@ function removePlayerTitle(xuid, title) {
 /** 获取称号商店配置 */
 function getTitleShopConfig() {
     var cfg = _deps.getConfig ? _deps.getConfig() : {};
-    return (cfg && cfg.titles) ? cfg.titles : { defaultTitle: '萌新', shop: [] };
+    var titles = Object.assign({ defaultTitle: '萌新', shop: [] }, (cfg && cfg.titles) ? cfg.titles : {});
+    if (_deps.getTitleShop) {
+        var shop = _deps.getTitleShop();
+        if (Array.isArray(shop) && shop.length > 0) titles.shop = shop;
+    }
+    return titles;
 }
 
 /** 显示称号系统主界面 */

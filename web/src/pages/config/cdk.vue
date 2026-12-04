@@ -304,8 +304,8 @@ function openDetail(item: ICdkItem) {
       <UiSpinner class="size-6" />
     </div>
 
-    <div v-else class="border rounded-lg">
-      <div class="grid grid-cols-[1fr_100px_100px_1fr_80px] gap-4 px-4 py-3 border-b text-xs text-muted-foreground font-medium items-center">
+    <div v-else class="border rounded-lg overflow-x-auto">
+      <div class="grid grid-cols-[1fr_100px_100px_1fr_80px] gap-4 px-4 py-3 border-b text-xs text-muted-foreground font-medium items-center min-w-[560px]">
         <span>兑换码</span>
         <span>最大次数</span>
         <span>已使用</span>
@@ -318,7 +318,7 @@ function openDetail(item: ICdkItem) {
       <div
         v-for="item in filteredList"
         :key="item.code"
-        class="grid grid-cols-[1fr_100px_100px_1fr_80px] gap-4 px-4 py-3 border-b last:border-b-0 hover:bg-muted/30 items-center cursor-pointer"
+        class="grid grid-cols-[1fr_100px_100px_1fr_80px] gap-4 px-4 py-3 border-b last:border-b-0 hover:bg-muted/30 items-center cursor-pointer min-w-[560px]"
         @click="openDetail(item)"
       >
         <span class="text-sm font-mono">{{ item.code }}</span>

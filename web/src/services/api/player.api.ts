@@ -52,6 +52,7 @@ export interface IPlayer {
   vipExpire: number | null
   lastIp: string
   platform: string
+  lastLogin?: number
 }
 
 export interface IPlayerListPagination {
@@ -80,6 +81,7 @@ export interface IOnlinePlayer {
   xuid: string
   uuid: string
   ip: string
+  lastIp?: string
   dimension: number
   position: { x: number, y: number, z: number }
   balance: number
@@ -92,6 +94,32 @@ export interface IOnlinePlayer {
 export interface IOnlinePlayerData {
   players: IOnlinePlayer[]
   count: number
+}
+
+export interface IChainPlanConfig {
+  dailyLimit: number
+  price: number
+  duration: number
+}
+
+export interface IChainPlanData {
+  plan: string
+  expireTime: number
+  dailyUsed: number
+  lastResetDate: string
+  plans: Record<string, IChainPlanConfig>
+}
+
+export interface IChainPlanUpdateResult {
+  plan: string
+  expireTime: number
+  dailyUsed: number
+  mailSent: boolean
+}
+
+export interface ITitleShopItem {
+  name: string
+  cost: number
 }
 
 export interface IPlayerDetailPlayerData {
@@ -286,7 +314,7 @@ export interface ILogQuery {
 export function usePlayerApi() {
   const { apiFetch } = useApiFetch()
 
-  function getPlayers(query?: IRequestQuery<{ search: string }>) {
+  function getPlayers(query?: IRequestQuery<{ search: string, sort?: string, order?: string }>) {
     return apiFetch<ILeResponse<IPlayerListData>>('/players', {
       method: 'GET',
       params: query,
@@ -336,6 +364,58 @@ export function usePlayerApi() {
   function getEconomyHistory(xuid: string) {
     return apiFetch<ILeResponse<IEconomyHistoryData>>(`/economy/history/${encodeURIComponent(xuid)}`, {
       method: 'GET',
+    })
+  }
+
+  function getChainPlan(xuid: string) {
+    return apiFetch<ILeResponse<IChainPlanData>>(`/players/${encodeURIComponent(xuid)}/chain-plan`, {
+      method: 'GET',
+    })
+  }
+
+  function updateChainPlan(xuid: string, data: { action: 'grant' | 'upgrade' | 'extend', plan?: string, days?: number, sendMail?: boolean, mailContent?: string }) {
+    return apiFetch<ILeResponse<IChainPlanUpdateResult>>(`/players/${encodeURIComponent(xuid)}/chain-plan`, {
+      method: 'POST',
+      body: data,
+    })
+  }
+
+  function getChainPlanConfig() {
+    return apiFetch<ILeResponse<Record<string, IChainPlanConfig>>>('/chain-plans', {
+      method: 'GET',
+    })
+  }
+
+  function updateChainPlanConfig(data: Record<string, { price?: number, dailyLimit?: number }>) {
+    return apiFetch<ILeResponse<Record<string, IChainPlanConfig>>>('/chain-plans', {
+      method: 'PUT',
+      body: data,
+    })
+  }
+
+  function getTitleShop() {
+    return apiFetch<ILeResponse<ITitleShopItem[]>>('/title-shop', {
+      method: 'GET',
+    })
+  }
+
+  function addTitleShopItem(data: ITitleShopItem) {
+    return apiFetch<ILeResponse<ITitleShopItem[]>>('/title-shop', {
+      method: 'POST',
+      body: data,
+    })
+  }
+
+  function updateTitleShopItem(index: number, data: Partial<ITitleShopItem>) {
+    return apiFetch<ILeResponse<ITitleShopItem[]>>(`/title-shop/${index}`, {
+      method: 'PUT',
+      body: data,
+    })
+  }
+
+  function deleteTitleShopItem(index: number) {
+    return apiFetch<ILeResponse<ITitleShopItem[]>>(`/title-shop/${index}`, {
+      method: 'DELETE',
     })
   }
 
@@ -503,10 +583,10 @@ export function usePlayerApi() {
     })
   }
 
-  function addPlayerTitle(xuid: string, title: string) {
-    return apiFetch<ILeResponse<{ xuid: string, title: string }>>(`/players/${xuid}/titles`, {
+  function addPlayerTitle(xuid: string, title: string, options?: { sendMail?: boolean, mailContent?: string }) {
+    return apiFetch<ILeResponse<{ xuid: string, title: string, mailSent?: boolean }>>(`/players/${xuid}/titles`, {
       method: 'POST',
-      body: { title },
+      body: { title, ...options },
     })
   }
 
@@ -532,6 +612,14 @@ export function usePlayerApi() {
     getPlayerDetail,
     moneyOperation,
     getEconomyHistory,
+    getChainPlan,
+    updateChainPlan,
+    getChainPlanConfig,
+    updateChainPlanConfig,
+    getTitleShop,
+    addTitleShopItem,
+    updateTitleShopItem,
+    deleteTitleShopItem,
     kickPlayer,
     crashPlayer,
     lightningPlayer,

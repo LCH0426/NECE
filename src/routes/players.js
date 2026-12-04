@@ -20,7 +20,19 @@
  * 提供在线玩家查询、踢出、经济操作、弹窗、玩家列表/详情、排行、系统统计、游戏模式修改等API
  */
 
+/** 将离开时间（时间戳或旧格式字符串）统一转为时间戳 */
+function toTimestamp(value) {
+    if (value === undefined || value === null || value === '') return 0;
+    if (typeof value === 'number') return isFinite(value) ? value : 0;
+    const str = String(value);
+    if (/^\d+$/.test(str)) return Number(str);
+    const m = str.match(/^(\d{4})[.\-/](\d{2})[.\-/](\d{2})[.\-/ ](\d{2})[.:](\d{2})[.:](\d{2})$/);
+    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6])).getTime();
+    return 0;
+}
+
 function registerRoutes(router, d) {
+    const debugModule = require('../debug');
 
     // 用 items.json 中的中文名和贴图补全物品信息
     function enrichItems(items, itemsMap) {
@@ -454,6 +466,8 @@ function registerRoutes(router, d) {
             let page = parseInt(req.query.page) || 1;
             let pageSize = parseInt(req.query.pageSize) || 20;
             let search = (req.query.search || '').trim().toLowerCase();
+            let sortField = String(req.query.sort || 'uid');
+            let sortOrder = String(req.query.order || 'asc') === 'desc' ? 'desc' : 'asc';
 
             let playerList = [];
             let players = playerData.players;
@@ -475,12 +489,18 @@ function registerRoutes(router, d) {
                         playTime: (p.count && p.count.playTime) || 0,
                         vipExpire: (p.vipdata && p.vipdata.expireTime) || 0,
                         lastIp: p.lastIp || '',
-                        platform: p.platform || ''
+                        platform: p.platform || '',
+                        lastLogin: toTimestamp(p.leavetime)
                     });
                 }
             });
 
-            playerList.sort(function(a, b) { return a.uid - b.uid; });
+            if (sortField === 'lastLogin') {
+                playerList.sort(function(a, b) { return a.lastLogin - b.lastLogin; });
+            } else {
+                playerList.sort(function(a, b) { return a.uid - b.uid; });
+            }
+            if (sortOrder === 'desc') playerList.reverse();
 
             let total = playerList.length;
             let totalPages = Math.ceil(total / pageSize);
@@ -530,7 +550,8 @@ function registerRoutes(router, d) {
                     name: p.name || '',
                     xuid: xuid,
                     registerTime: p.registerTime || '',
-                    playTime: (p.count && p.count.playTime) || 0
+                    playTime: (p.count && p.count.playTime) || 0,
+                    lastLogin: toTimestamp(p.leavetime)
                 });
             });
 
@@ -587,7 +608,8 @@ function registerRoutes(router, d) {
                     name: p.name || '',
                     xuid: xuid,
                     playTime: (p.count && p.count.playTime) || 0,
-                    registerTime: p.registerTime || ''
+                    registerTime: p.registerTime || '',
+                    lastLogin: toTimestamp(p.leavetime)
                 });
             });
 
@@ -647,7 +669,8 @@ function registerRoutes(router, d) {
                     xuid: item.xuid,
                     balance: item.balance,
                     playTime: (p.count && p.count.playTime) || 0,
-                    registerTime: p.registerTime || ''
+                    registerTime: p.registerTime || '',
+                    lastLogin: toTimestamp(p.leavetime)
                 };
             });
 
@@ -749,6 +772,135 @@ function registerRoutes(router, d) {
             });
         } catch (e) {
             res.status(500).json({ code: 500, msg: '获取玩家详情失败: ' + e.message});
+        }
+    });
+
+    // 连锁挖矿套餐默认配置（配置缺失时兜底）
+    const DEFAULT_CHAIN_PLANS = {
+        free: { dailyLimit: 1000, price: 0, duration: 0 },
+        lite: { dailyLimit: 2000, price: 7000, duration: 7 },
+        standard: { dailyLimit: 5000, price: 20000, duration: 7 },
+        pro: { dailyLimit: 8000, price: 25000, duration: 7 },
+        max: { dailyLimit: 50000, price: 500000, duration: 7 }
+    };
+
+    function getChainPlanConfig() {
+        try {
+            const cfg = d.getConfig && d.getConfig();
+            const chain = cfg ? cfg.get('chain', {}) : null;
+            if (chain && chain.plans && Object.keys(chain.plans).length > 0) return chain.plans;
+        } catch (e) {}
+        return DEFAULT_CHAIN_PLANS;
+    }
+
+    // 获取玩家连锁挖矿套餐
+    router.get('/players/:xuid/chain-plan', d.adminAuth, function(req, res) {
+        try {
+            const xuid = String(req.params.xuid || '');
+            const pd = d.getPlayerData();
+            if (!pd || !pd.players || !pd.players[xuid]) {
+                return res.status(404).json({ code: 404, msg: '玩家不存在' });
+            }
+            const planData = pd.players[xuid].chainPlan || {};
+            res.json({
+                code: 200,
+                data: {
+                    plan: planData.plan || 'free',
+                    expireTime: planData.expireTime || 0,
+                    dailyUsed: planData.dailyUsed || 0,
+                    lastResetDate: planData.lastResetDate || '',
+                    plans: getChainPlanConfig()
+                }
+            });
+        } catch (e) {
+            res.status(500).json({ code: 500, msg: '获取套餐信息失败: ' + e.message });
+        }
+    });
+
+    // 发放 / 升级 / 延长玩家连锁挖矿套餐
+    router.post('/players/:xuid/chain-plan', d.adminAuth, d.writeLimiter, function(req, res) {
+        try {
+            const xuid = String(req.params.xuid || '');
+            const pd = d.getPlayerData();
+            if (!pd || !pd.players || !pd.players[xuid]) {
+                return res.status(404).json({ code: 404, msg: '玩家不存在' });
+            }
+            const body = req.body || {};
+            const action = String(body.action || '');
+            const DAY_MS = 24 * 60 * 60 * 1000;
+            const VALID_PLANS = ['lite', 'standard', 'pro', 'max', 'ultra'];
+            let days = Math.floor(Number(body.days));
+            if (!isFinite(days)) days = 0;
+
+            const old = pd.players[xuid].chainPlan || {};
+            const planData = {
+                plan: old.plan || 'free',
+                expireTime: old.expireTime || 0,
+                dailyUsed: old.dailyUsed || 0,
+                lastResetDate: old.lastResetDate || ''
+            };
+
+            let targetPlan = planData.plan;
+            if (action === 'grant' || action === 'upgrade') {
+                targetPlan = String(body.plan || '');
+                if (VALID_PLANS.indexOf(targetPlan) === -1) {
+                    return res.status(400).json({ code: 400, msg: '无效的套餐类型' });
+                }
+                if (targetPlan !== 'ultra' && (days < 1 || days > 3650)) {
+                    return res.status(400).json({ code: 400, msg: '天数需在 1-3650 之间' });
+                }
+                planData.plan = targetPlan;
+                planData.expireTime = targetPlan === 'ultra' ? 0 : Date.now() + days * DAY_MS;
+            } else if (action === 'extend') {
+                if (planData.plan === 'free') {
+                    return res.status(400).json({ code: 400, msg: '当前为 Free 套餐，请先发放套餐' });
+                }
+                if (planData.plan === 'ultra') {
+                    return res.status(400).json({ code: 400, msg: 'Ultra 套餐永久有效，无需延长' });
+                }
+                if (days < 1 || days > 3650) {
+                    return res.status(400).json({ code: 400, msg: '天数需在 1-3650 之间' });
+                }
+                const base = planData.expireTime > Date.now() ? planData.expireTime : Date.now();
+                planData.expireTime = base + days * DAY_MS;
+                targetPlan = planData.plan;
+            } else {
+                return res.status(400).json({ code: 400, msg: '无效的操作类型' });
+            }
+
+            pd.players[xuid].chainPlan = planData;
+            d.database.setPlayerDataSQL(xuid, pd.players[xuid]);
+
+            let mailSent = false;
+            const mailContent = String(body.mailContent || '').trim().slice(0, 2000);
+            if (body.sendMail && mailContent && d.mailApi && d.mailApi.sendSystemMail) {
+                try {
+                    d.mailApi.sendSystemMail(xuid, mailContent);
+                    mailSent = true;
+                } catch (e) {
+                    logger.warn('[Web] 套餐变更邮件发送失败: ' + e.message);
+                }
+            }
+
+            d.logStore.append('admin.chain_plan_update', {
+                admin: req.user.uid,
+                ip: d.getClientIp(req),
+                target: xuid,
+                detail: action + ' plan=' + targetPlan + ' days=' + days + ' mail=' + mailSent
+            });
+
+            res.json({
+                code: 200,
+                msg: '套餐已更新',
+                data: {
+                    plan: planData.plan,
+                    expireTime: planData.expireTime,
+                    dailyUsed: planData.dailyUsed,
+                    mailSent: mailSent
+                }
+            });
+        } catch (e) {
+            res.status(500).json({ code: 500, msg: '更新套餐失败: ' + e.message });
         }
     });
 
@@ -1089,18 +1241,18 @@ function registerRoutes(router, d) {
     router.get('/player/report-ip', function(req, res) {
         try {
             let token = (req.query.token || '').trim();
+            // 获取客户端真实IP
+            let clientIp = req.ip || req.connection.remoteAddress || '';
+            clientIp = clientIp.replace(/^::ffff:/, '');
             if (!token || !d.consumeIpToken) {
                 return res.status(403).json({ code: 403 });
             }
 
             let xuid = d.consumeIpToken(token);
             if (!xuid) {
+                debugModule.debugLogModule('ip')('IP验证token无效或已过期: ip=' + clientIp + ' token=' + token.substring(0, 8) + '***');
                 return res.status(403).json({ code: 403 });
             }
-
-            // 获取客户端真实IP
-            let clientIp = req.ip || req.connection.remoteAddress || '';
-            clientIp = clientIp.replace(/^::ffff:/, '');
 
             if (!clientIp) {
                 return res.json({ code: 200 });
@@ -1120,7 +1272,7 @@ function registerRoutes(router, d) {
             d.database.setPlayerDataSQL(xuid, playerData.players[xuid]);
 
             // 控制台输出
-            logger.info('[IP] 已获取到玩家 ' + playerName + '(' + xuid + ') 的真实IP: ' + clientIp + (oldIp ? ' (原IP: ' + oldIp + ')' : ''));
+            debugModule.debugLogModule('ip')('已获取到玩家 ' + playerName + '(' + xuid + ') 的真实IP: ' + clientIp + (oldIp ? ' (原IP: ' + oldIp + ')' : ''));
 
             res.json({ code: 200 });
         } catch (e) {

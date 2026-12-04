@@ -717,8 +717,18 @@ function registerRoutes(router, d) {
                 return res.status(404).json({ code: 404, msg: '玩家不存在' });
             }
             d.chatModule.addPlayerTitle(xuid, title);
-            d.logStore.append('admin.title_add', { admin: req.user.uid, ip: d.getClientIp(req), target: '玩家XUID:' + xuid + ' 称号:' + title, detail: '' });
-            res.json({ code: 200, msg: '称号添加成功', data: { xuid: xuid, title: title } });
+            let mailSent = false;
+            const mailContent = String(req.body.mailContent || '').trim().slice(0, 2000);
+            if (req.body.sendMail && mailContent && d.mailApi && d.mailApi.sendSystemMail) {
+                try {
+                    d.mailApi.sendSystemMail(xuid, mailContent);
+                    mailSent = true;
+                } catch (e) {
+                    logger.warn('[Web] 称号邮件发送失败: ' + e.message);
+                }
+            }
+            d.logStore.append('admin.title_add', { admin: req.user.uid, ip: d.getClientIp(req), target: '玩家XUID:' + xuid + ' 称号:' + title, detail: 'mail=' + mailSent });
+            res.json({ code: 200, msg: '称号添加成功', data: { xuid: xuid, title: title, mailSent: mailSent } });
         } catch (e) {
             res.status(500).json({ code: 500, msg: '添加称号失败: ' + e.message});
         }

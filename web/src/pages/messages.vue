@@ -242,7 +242,7 @@ function canDelete(msg: IMessage) {
                 <p class="text-sm text-muted-foreground break-all">
                   {{ msg.msg }}
                 </p>
-                <div class="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
+                <div class="flex items-center gap-3 mt-2 text-xs text-muted-foreground flex-wrap break-all">
                   <span>{{ msg.time }}</span>
                   <span>来自: {{ msg.client }}</span>
                   <span v-if="authStore.isAdmin">XUID: {{ msg.xuid }}</span>

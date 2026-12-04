@@ -32,7 +32,7 @@ const { contentLayout } = storeToRefs(themeStore)
 
       <main
         :class="cn(
-          'p-4 grow',
+          'p-4 grow min-w-0',
           contentLayout === 'centered' ? 'container mx-auto ' : '',
         )"
       >

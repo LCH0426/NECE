@@ -128,8 +128,11 @@ var PLAN_NAME_FORMAT = {
     ultra: '§l§6[Ultra]§r'
 };
 
-// ultra 套餐硬编码配置
-var ULTRA_PRICE = 9999999;
+// ultra 套餐默认价格（网页配置可覆盖）
+function getUltraPrice() {
+    var plans = getPlanConfig();
+    return (plans.ultra && Number(plans.ultra.price)) || 9999999;
+}
 
 function getPlanDisplayName(planName) {
     return PLAN_NAME_FORMAT[planName] || planName;
@@ -396,6 +399,10 @@ function getChainConfig() {
 }
 
 function getPlanConfig() {
+    if (_deps.getChainPlans) {
+        var plans = _deps.getChainPlans();
+        if (plans && Object.keys(plans).length) return plans;
+    }
     var chainCfg = getChainConfig();
     if (chainCfg.plans) {
         return chainCfg.plans;
@@ -493,7 +500,7 @@ function purchaseUltraPlan(player) {
         return { success: false, message: t(lang, 'chain_plan.ultra_already_owned') };
     }
 
-    var actualPrice = ULTRA_PRICE;
+    var actualPrice = getUltraPrice();
 
     // 计算当前套餐剩余价值
     if (currentPlan !== 'free' && planData.expireTime > now) {
@@ -503,7 +510,7 @@ function purchaseUltraPlan(player) {
         var currentDuration = currentPlanInfo.duration || 7;
         var remainingDays = Math.ceil((planData.expireTime - now) / (1000 * 60 * 60 * 24));
         var remainingValue = Math.ceil(currentPrice * remainingDays / currentDuration);
-        actualPrice = ULTRA_PRICE - remainingValue;
+        actualPrice = getUltraPrice() - remainingValue;
     }
 
     if (actualPrice < 0) actualPrice = 0;
@@ -806,10 +813,10 @@ function showUpgradeMenu(player) {
         var pName = planOrder[i];
         if (pName === 'ultra') {
             // ultra 套餐：计算当前套餐剩余价值抵扣
-            var ultraPrice = ULTRA_PRICE;
+            var ultraPrice = getUltraPrice();
             if (currentPlan !== 'free' && planData.expireTime > Date.now()) {
                 var remainingValue = Math.ceil(currentPrice * remainingDays / currentDuration);
-                ultraPrice = ULTRA_PRICE - remainingValue;
+                ultraPrice = getUltraPrice() - remainingValue;
                 if (ultraPrice < 0) ultraPrice = 0;
             }
             upgradeOptions.push('§l§6[Ultra]§r - ' + t(lang, 'chain_plan.ultra_desc') + ' - ' + ultraPrice + ' ' + currencyName);
@@ -885,7 +892,7 @@ function showPurchasePlanMenu(player, planData, planInfo, checkResult, currencyN
     for (var i = 0; i < planKeys.length; i++) {
         var pName = planKeys[i];
         if (pName === 'ultra') {
-            planOptions.push(t(lang, 'chain_plan.ultra_option', t(lang, 'chain_plan.ultra_desc'), String(ULTRA_PRICE), currencyName));
+            planOptions.push(t(lang, 'chain_plan.ultra_option', t(lang, 'chain_plan.ultra_desc'), String(getUltraPrice()), currencyName));
         } else {
             var pInfo = planConfig[pName] || DEFAULT_PLANS[pName];
             var displayName = getPlanDisplayName(pName);
@@ -921,7 +928,7 @@ function showPurchaseConfirm(player, planName, displayPrice) {
     var actualPrice = displayPrice;
     if (actualPrice === undefined) {
         if (planName === 'ultra') {
-            actualPrice = ULTRA_PRICE;
+            actualPrice = getUltraPrice();
             if (currentPlan !== 'free' && planData.expireTime > Date.now()) {
                 var planConfig2 = getPlanConfig();
                 var currentPlanInfo = planConfig2[currentPlan] || DEFAULT_PLANS[currentPlan];
@@ -929,7 +936,7 @@ function showPurchaseConfirm(player, planName, displayPrice) {
                 var currentDuration = currentPlanInfo.duration || 7;
                 var remainingDays = Math.ceil((planData.expireTime - Date.now()) / (1000 * 60 * 60 * 24));
                 var remainingValue = Math.ceil(currentPrice * remainingDays / currentDuration);
-                actualPrice = ULTRA_PRICE - remainingValue;
+                actualPrice = getUltraPrice() - remainingValue;
                 if (actualPrice < 0) actualPrice = 0;
             }
         } else {

@@ -97,7 +97,7 @@ function isActive(menu: NavItem): boolean {
               <UiCollapsibleTrigger as-child>
                 <UiSidebarMenuButton :tooltip="menu.title">
                   <component :is="menu.icon" v-if="menu.icon" />
-                  <span>{{ menu.title }}</span>
+                  <span class="truncate">{{ menu.title }}</span>
                   <ChevronRightIcon
                     class="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90"
                   />
@@ -110,12 +110,12 @@ function isActive(menu: NavItem): boolean {
                   <UiSidebarMenuSubButton as-child :is-active="isActive(subItem as NavItem)">
                     <a v-if="isExternalUrl(subItem?.url)" :href="subItem?.url" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2">
                       <component :is="subItem.icon" v-if="subItem.icon" />
-                      <span>{{ subItem.title }}</span>
+                      <span class="truncate">{{ subItem.title }}</span>
                       <ExternalLinkIcon class="w-4 h-4 ml-auto" />
                     </a>
                     <router-link v-else :to="subItem?.url || '/'">
                       <component :is="subItem.icon" v-if="subItem.icon" />
-                      <span>{{ subItem.title }}</span>
+                      <span class="truncate">{{ subItem.title }}</span>
                     </router-link>
                   </UiSidebarMenuSubButton>
                 </UiSidebarMenuSubItem>
@@ -128,7 +128,7 @@ function isActive(menu: NavItem): boolean {
             <UiDropdownMenuTrigger as-child>
               <UiSidebarMenuButton :tooltip="menu.title">
                 <component :is="menu.icon" v-if="menu.icon" />
-                <span>{{ menu.title }}</span>
+                <span class="truncate">{{ menu.title }}</span>
               </UiSidebarMenuButton>
             </UiDropdownMenuTrigger>
             <UiDropdownMenuContent align="start" side="right">

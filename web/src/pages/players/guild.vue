@@ -319,7 +319,7 @@ onMounted(() => {
 <template>
   <BasicPage title="公会管理" description="管理服务器公会" sticky>
     <template #actions>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <UiButton variant="outline" size="sm" @click="handleRefresh">
           刷新
         </UiButton>
@@ -453,8 +453,8 @@ onMounted(() => {
             <h4 class="text-sm font-semibold mb-2">
               成员列表 ({{ guildDetail.members.length }})
             </h4>
-            <div class="border rounded-lg">
-              <div class="grid grid-cols-[1fr_100px_180px] gap-4 px-4 py-2 border-b text-xs text-muted-foreground font-medium">
+            <div class="border rounded-lg overflow-x-auto">
+              <div class="grid grid-cols-[1fr_100px_180px] gap-4 px-4 py-2 border-b text-xs text-muted-foreground font-medium min-w-[360px]">
                 <span>玩家</span>
                 <span>角色</span>
                 <span>加入时间</span>
@@ -462,7 +462,7 @@ onMounted(() => {
               <div
                 v-for="member in guildDetail.members"
                 :key="member.xuid"
-                class="grid grid-cols-[1fr_100px_180px] gap-4 px-4 py-2 border-b last:border-b-0 text-sm"
+                class="grid grid-cols-[1fr_100px_180px] gap-4 px-4 py-2 border-b last:border-b-0 text-sm min-w-[360px]"
               >
                 <span class="text-xs">
                   {{ memberNameMap.get(member.xuid) || member.xuid }}
@@ -491,8 +491,8 @@ onMounted(() => {
                 添加
               </UiButton>
             </div>
-            <div v-if="guildDetail.teleports.length > 0" class="border rounded-lg">
-              <div class="grid grid-cols-[1fr_1fr_120px_60px] gap-4 px-4 py-2 border-b text-xs text-muted-foreground font-medium">
+            <div v-if="guildDetail.teleports.length > 0" class="border rounded-lg overflow-x-auto">
+              <div class="grid grid-cols-[1fr_1fr_120px_60px] gap-4 px-4 py-2 border-b text-xs text-muted-foreground font-medium min-w-[460px]">
                 <span>名称</span>
                 <span>坐标</span>
                 <span>维度</span>
@@ -501,7 +501,7 @@ onMounted(() => {
               <div
                 v-for="tp in guildDetail.teleports"
                 :key="tp.id"
-                class="grid grid-cols-[1fr_1fr_120px_60px] gap-4 px-4 py-2 border-b last:border-b-0 text-sm items-center"
+                class="grid grid-cols-[1fr_1fr_120px_60px] gap-4 px-4 py-2 border-b last:border-b-0 text-sm items-center min-w-[460px]"
               >
                 <span>{{ tp.name }}</span>
                 <span class="font-mono text-xs">{{ tp.x }}, {{ tp.y }}, {{ tp.z }}</span>

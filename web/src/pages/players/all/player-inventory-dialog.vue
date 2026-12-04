@@ -290,6 +290,24 @@ watch(() => props.open, (val) => {
   background: var(--inventory-bg, #c6c6c6);
   border: 2px solid var(--inventory-border, #555);
   border-radius: 4px;
+  overflow-x: auto;
+}
+
+@media (max-width: 560px) {
+  .mc-inventory-grid {
+    grid-template-columns: repeat(9, 28px);
+  }
+
+  .mc-slot,
+  .mc-slot-armor {
+    width: 28px;
+    height: 28px;
+  }
+
+  .mc-armor-label {
+    width: 18px;
+    font-size: 8px;
+  }
 }
 
 .dark .mc-inventory-body {

@@ -132,8 +132,8 @@ onMounted(() => {
       <UiSpinner class="size-6" />
     </div>
 
-    <div v-else class="border rounded-lg">
-      <div class="grid grid-cols-[1fr_100px_110px_160px_100px] gap-4 px-4 py-3 border-b text-xs text-muted-foreground font-medium items-center">
+    <div v-else class="border rounded-lg overflow-x-auto">
+      <div class="grid grid-cols-[1fr_100px_110px_160px_100px] gap-4 px-4 py-3 border-b text-xs text-muted-foreground font-medium items-center min-w-[620px]">
         <span>文件名</span>
         <span>类型</span>
         <span>大小</span>
@@ -146,7 +146,7 @@ onMounted(() => {
       <div
         v-for="item in items"
         :key="item.filename"
-        class="grid grid-cols-[1fr_100px_110px_160px_100px] gap-4 px-4 py-3 border-b last:border-b-0 hover:bg-muted/30 items-center"
+        class="grid grid-cols-[1fr_100px_110px_160px_100px] gap-4 px-4 py-3 border-b last:border-b-0 hover:bg-muted/30 items-center min-w-[620px]"
       >
         <span class="text-sm font-mono truncate" :title="item.filename">{{ item.filename }}</span>
         <span>

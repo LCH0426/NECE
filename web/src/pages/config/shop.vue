@@ -810,7 +810,7 @@ async function confirmRecycleDelete() {
         <UiSpinner class="size-6" />
       </div>
 
-      <div v-else class="grid grid-cols-[260px_1fr] gap-4">
+      <div v-else class="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-4">
         <div class="border rounded-lg">
           <div class="flex items-center justify-between p-3 border-b">
             <h3 class="text-sm font-medium">
@@ -874,8 +874,8 @@ async function confirmRecycleDelete() {
           <div v-else-if="filteredItems.length === 0" class="p-6 text-center text-muted-foreground text-sm">
             {{ shopSearchQuery ? '未找到匹配物品' : '该分组暂无物品' }}
           </div>
-          <div v-else>
-            <div class="grid grid-cols-[40px_32px_1fr_1fr_100px_80px] gap-3 px-3 py-2 border-b text-xs text-muted-foreground font-medium items-center">
+          <div v-else class="overflow-x-auto">
+            <div class="grid grid-cols-[40px_32px_1fr_1fr_100px_80px] gap-3 px-3 py-2 border-b text-xs text-muted-foreground font-medium items-center min-w-[560px]">
               <UiCheckbox
                 :model-value="shopIsAllSelected || (shopIsIndeterminate ? 'indeterminate' : false)"
                 @update:model-value="shopToggleSelectAll"
@@ -889,7 +889,7 @@ async function confirmRecycleDelete() {
             <div
               v-for="item in filteredItems"
               :key="item.index"
-              class="grid grid-cols-[40px_32px_1fr_1fr_100px_80px] gap-3 px-3 py-2 border-b last:border-b-0 hover:bg-muted/30 items-center"
+              class="grid grid-cols-[40px_32px_1fr_1fr_100px_80px] gap-3 px-3 py-2 border-b last:border-b-0 hover:bg-muted/30 items-center min-w-[560px]"
             >
               <UiCheckbox
                 :model-value="shopSelectedIndices.has(item.index)"
@@ -920,8 +920,8 @@ async function confirmRecycleDelete() {
       </div>
 
       <div v-else>
-        <div class="border rounded-lg">
-          <div class="grid grid-cols-[40px_32px_1fr_1fr_120px_80px] gap-4 px-4 py-3 border-b text-xs text-muted-foreground font-medium items-center">
+        <div class="border rounded-lg overflow-x-auto">
+          <div class="grid grid-cols-[40px_32px_1fr_1fr_120px_80px] gap-4 px-4 py-3 border-b text-xs text-muted-foreground font-medium items-center min-w-[620px]">
             <UiCheckbox
               :model-value="recycleIsAllSelected || (recycleIsIndeterminate ? 'indeterminate' : false)"
               @update:model-value="recycleToggleSelectAll"
@@ -938,7 +938,7 @@ async function confirmRecycleDelete() {
           <div
             v-for="item in recyclePagedItems"
             :key="item.id"
-            class="grid grid-cols-[40px_32px_1fr_1fr_120px_80px] gap-4 px-4 py-3 border-b last:border-b-0 hover:bg-muted/30 items-center"
+            class="grid grid-cols-[40px_32px_1fr_1fr_120px_80px] gap-4 px-4 py-3 border-b last:border-b-0 hover:bg-muted/30 items-center min-w-[620px]"
           >
             <UiCheckbox
               :model-value="recycleSelectedIds.has(item.id)"

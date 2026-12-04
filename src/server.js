@@ -413,6 +413,18 @@ function setConsumeIpToken(fn) {
     _consumeIpToken = fn;
 }
 
+/** 连锁挖矿套餐配置读写接口（由 index.js 注入） */
+let _chainPlansApi = null;
+function setChainPlans(api) {
+    _chainPlansApi = api;
+}
+
+/** 称号商店读写接口（由 index.js 注入） */
+let _titleShopApi = null;
+function setTitleShop(api) {
+    _titleShopApi = api;
+}
+
 // 维护模式函数引用（由 index.js 注入）
 let _getMaintenanceMode = null;
 let _setMaintenanceMode = null;
@@ -889,6 +901,14 @@ function createV1Routes(webConfig) {
         hasWish: _hasWish,
         generateDownloadToken, consumeDownloadToken,
         consumeIpToken: _consumeIpToken,
+        chainPlans: {
+            get: function() { return _chainPlansApi ? _chainPlansApi.get() : {}; },
+            save: function(data) { if (_chainPlansApi) _chainPlansApi.save(data); }
+        },
+        titleShop: {
+            get: function() { return _titleShopApi ? _titleShopApi.get() : []; },
+            save: function(items) { if (_titleShopApi) _titleShopApi.save(items); }
+        },
         getConfig: function() { return _configRef; },
         getMaintenanceMode: _getMaintenanceMode || null,
         setMaintenanceMode: _setMaintenanceMode || null
@@ -1059,5 +1079,7 @@ module.exports = {
     setHasWish,
     setEconomyFunctions,
     setConsumeIpToken,
+    setChainPlans,
+    setTitleShop,
     setMaintenanceFunctions
 };

@@ -232,7 +232,7 @@ function doCreateGuild(player, name, description) {
             guild: name,
             cost: cost
         });
-        logger.info('[Guild] 玩家 ' + p.name + ' 创建公会: ' + name + ' (ID:' + guildId + ')');
+        D.debugLogModule('guild')('玩家 ' + p.name + ' 创建公会: ' + name + ' (ID:' + guildId + ')');
     }
 
     if (cost > 0 && confirmPurchase) {
@@ -253,7 +253,7 @@ function doCreateGuild(player, name, description) {
                 guild: name,
                 cost: 0
             });
-            logger.info('[Guild] 玩家 ' + player.name + ' 创建公会: ' + name + ' (ID:' + guildId + ')');
+            D.debugLogModule('guild')('玩家 ' + player.name + ' 创建公会: ' + name + ' (ID:' + guildId + ')');
         } else {
             player.tell(t(lang, 'guild.tag_prefix') + ' §c' + t(lang, 'guild.create_failed'));
         }
@@ -284,7 +284,7 @@ function doDisbandGuild(player) {
             database.deleteGuild(guild.id);
             if (chatModule) chatModule.clearAllOrgNameCache();
             p.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.disband_success', disbandName));
-            logger.info('[Guild] 玩家 ' + p.name + ' 解散公会: ' + disbandName);
+            D.debugLogModule('guild')('玩家 ' + p.name + ' 解散公会: ' + disbandName);
         }
     );
 }
@@ -484,7 +484,7 @@ function doDeposit(player, amount) {
         amount: amount
     });
     player.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.deposit_success', amount.toFixed(2) + ' ' + getCurrencyName()));
-    logger.info('[Guild] ' + player.name + ' 存入公会"' + guild.name + '" ' + amount);
+    D.debugLogModule('guild')(player.name + ' 存入公会"' + guild.name + '" ' + amount);
 }
 
 /** 取出公会资金 */
@@ -519,7 +519,7 @@ function doWithdraw(player, amount) {
         amount: amount
     });
     player.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.withdraw_success', amount.toFixed(2) + ' ' + getCurrencyName()));
-    logger.info('[Guild] ' + player.name + ' 从公会"' + guild.name + '"取出 ' + amount);
+    D.debugLogModule('guild')(player.name + ' 从公会"' + guild.name + '"取出 ' + amount);
 }
 
 /** 添加公会传送点 */
@@ -602,7 +602,7 @@ function doKickMember(player, targetName) {
         var targetPlayer = mc.getPlayer(target.xuid);
         if (targetPlayer) targetPlayer.tell(t(lang, 'guild.tag_prefix') + ' §c' + t(lang, 'guild.kicked_notify', guild.name));
     } catch (e) {}
-    logger.info('[Guild] ' + player.name + ' 踢出 ' + targetName + ' (公会:' + guild.name + ')');
+    D.debugLogModule('guild')(player.name + ' 踢出 ' + targetName + ' (公会:' + guild.name + ')');
 }
 
 /** 提升为管理员 */
@@ -696,7 +696,7 @@ function doTransfer(player, targetName) {
                 var tp = mc.getPlayer(target.xuid);
                 if (tp) tp.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.transfer_notify', guild.name));
             } catch (e) {}
-            logger.info('[Guild] ' + p.name + ' 转让公会"' + guild.name + '"给 ' + targetName);
+            D.debugLogModule('guild')(p.name + ' 转让公会"' + guild.name + '"给 ' + targetName);
         }
     );
 }
@@ -1000,7 +1000,7 @@ function showChangeGuildNameForm(player, guild) {
             } catch (e) {}
         }
 
-        logger.info('[Guild] ' + p.name + ' 将公会"' + oldName + '"更名为"' + newName + '"');
+        D.debugLogModule('guild')(p.name + ' 将公会"' + oldName + '"更名为"' + newName + '"');
         var updated = database.getGuild(guild.id);
         if (updated) showGuildInfoPanel(p);
         else showMainMenu(p);
@@ -1077,7 +1077,7 @@ function showMemberManagePanel(player) {
                     p2.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.kick_success', target.name));
                     sendSystemMail(target.xuid, '§c' + t(lang, 'guild.kick_mail', guild.name));
                     try { var tp = mc.getPlayer(target.xuid); if (tp) tp.tell(t(lang, 'guild.tag_prefix') + ' §c' + t(lang, 'guild.kicked_notify', guild.name)); } catch (e) {}
-                    logger.info('[Guild] ' + p2.name + ' 踢出 ' + target.name + ' (公会:' + guild.name + ')');
+                    D.debugLogModule('guild')(p2.name + ' 踢出 ' + target.name + ' (公会:' + guild.name + ')');
                     showMemberManagePanel(p2);
                 });
                 break;
@@ -1141,7 +1141,7 @@ function showMemberManagePanel(player) {
                     sendSystemMail(target.xuid, t(lang, 'guild.transfer_mail_new', p2.name, guild.name));
                     sendSystemMail(xuid, t(lang, 'guild.transfer_mail_old', guild.name, target.name));
                     try { var tp4 = mc.getPlayer(target.xuid); if (tp4) tp4.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.transfer_notify', guild.name)); } catch (e) {}
-                    logger.info('[Guild] ' + p2.name + ' 转让公会"' + guild.name + '"给 ' + target.name);
+                    D.debugLogModule('guild')(p2.name + ' 转让公会"' + guild.name + '"给 ' + target.name);
                     showMemberManagePanel(p2);
                 });
                 break;
@@ -1347,7 +1347,7 @@ function doLeaveGuild(player) {
                     } catch (e) {}
                 }
             }
-            logger.info('[Guild] ' + p.name + ' 退出公会: ' + guild.name);
+            D.debugLogModule('guild')(p.name + ' 退出公会: ' + guild.name);
         }
     );
 }
@@ -1421,7 +1421,7 @@ function showPendingInvitesPanel(player) {
                 operator: inv.inviterName || ''
             });
             p.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.joined_success', guild.name));
-            logger.info('[Guild] ' + p.name + ' 接受邀请加入公会: ' + guild.name);
+            D.debugLogModule('guild')(p.name + ' 接受邀请加入公会: ' + guild.name);
             // 通知邀请人
             if (inv.inviterXuid) {
                 sendSystemMail(inv.inviterXuid, '§a' + t(lang, 'guild.invite_accepted_mail', guild.name));
@@ -1529,7 +1529,7 @@ function doSubmitJoinRequest(player, guild) {
                 }
             }
 
-            logger.info('[Guild] ' + p.name + ' 申请加入公会: ' + guild.name);
+            D.debugLogModule('guild')(p.name + ' 申请加入公会: ' + guild.name);
             showMainMenu(p);
         }
     );
@@ -1614,14 +1614,14 @@ function showJoinRequestsPanel(player) {
                     p2.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.approved', freshReq.name));
                     sendSystemMail(freshReq.xuid, '§a' + t(lang, 'guild.approved_mail', guild.name));
                     try { var tp = mc.getPlayer(freshReq.xuid); if (tp) tp.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.approved_notify', guild.name)); } catch (e) {}
-                    logger.info('[Guild] ' + p2.name + ' 批准 ' + freshReq.name + ' 加入公会: ' + guild.name);
+                    D.debugLogModule('guild')(p2.name + ' 批准 ' + freshReq.name + ' 加入公会: ' + guild.name);
                 } else {
                     _joinRequests[guild.id].splice(freshIdx, 1);
                     database.removeGuildRequestSQL(guild.id, freshReq.xuid);
                     p2.tell(t(lang, 'guild.tag_prefix') + ' §e' + t(lang, 'guild.rejected', freshReq.name));
                     sendSystemMail(freshReq.xuid, '§c' + t(lang, 'guild.rejected_mail', guild.name));
                     try { var tp2 = mc.getPlayer(freshReq.xuid); if (tp2) tp2.tell(t(lang, 'guild.tag_prefix') + ' §c' + t(lang, 'guild.rejected_notify', guild.name)); } catch (e) {}
-                    logger.info('[Guild] ' + p2.name + ' 拒绝 ' + freshReq.name + ' 加入公会: ' + guild.name);
+                    D.debugLogModule('guild')(p2.name + ' 拒绝 ' + freshReq.name + ' 加入公会: ' + guild.name);
                 }
 
                 var remaining = _joinRequests[guild.id] || [];
@@ -1782,7 +1782,7 @@ function doSendInvite(player, guild, targetXuid) {
         var tp = mc.getPlayer(targetXuid);
         if (tp) tp.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.invite_received', guild.name));
     } catch (e) {}
-    logger.info('[Guild] ' + player.name + ' 邀请 ' + targetName + ' 加入公会: ' + guild.name);
+    D.debugLogModule('guild')(player.name + ' 邀请 ' + targetName + ' 加入公会: ' + guild.name);
     showInvitePlayerForm(player);
 }
 
@@ -1881,7 +1881,7 @@ function showAdminChangeGuildName(player, guild) {
             } catch (e) {}
         }
 
-        logger.info('[Guild] 管理员 ' + p.name + ' 将公会"' + oldName + '"更名为"' + newName + '"');
+        D.debugLogModule('guild')('管理员 ' + p.name + ' 将公会"' + oldName + '"更名为"' + newName + '"');
         var updated = database.getGuild(guild.id);
         if (updated) showAdminGuildManage(p, updated);
         else showAdminPanel(p);
@@ -1947,7 +1947,7 @@ function showAdminMemberManage(player, guild) {
                     p2.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.kick_success', target.name));
                     sendSystemMail(target.xuid, t(lang, 'guild.admin_kick_mail2', p2.name, guild.name));
                     try { var tp = mc.getPlayer(target.xuid); if (tp) tp.tell(t(lang, 'guild.tag_prefix') + ' §c' + t(lang, 'guild.admin_kicked_notify2', guild.name)); } catch (e) {}
-                    logger.info('[Guild] 管理员 ' + p2.name + ' 踢出 ' + target.name + ' (公会:' + guild.name + ')');
+                    D.debugLogModule('guild')('管理员 ' + p2.name + ' 踢出 ' + target.name + ' (公会:' + guild.name + ')');
                     showAdminMemberManage(p2, guild);
                 });
                 break;
@@ -2017,7 +2017,7 @@ function showAdminMemberManage(player, guild) {
                         sendSystemMail(oldOwner, '§e' + t(lang, 'guild.admin_transfer_mail_old2', guild.name, target.name));
                     }
                     try { var tp4 = mc.getPlayer(target.xuid); if (tp4) tp4.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.admin_transfer_notify2', guild.name)); } catch (e) {}
-                    logger.info('[Guild] 管理员 ' + p2.name + ' 转让公会"' + guild.name + '"给 ' + target.name);
+                    D.debugLogModule('guild')('管理员 ' + p2.name + ' 转让公会"' + guild.name + '"给 ' + target.name);
                     showAdminMemberManage(p2, guild);
                 });
                 break;
@@ -2157,7 +2157,7 @@ function doAdminSendInvite(player, guild, targetXuid) {
     var targetName = getPlayerName(targetXuid);
     player.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.invite_sent', targetName));
     try { var tp = mc.getPlayer(targetXuid); if (tp) tp.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.invite_received', guild.name)); } catch (e) {}
-    logger.info('[Guild] 管理员 ' + player.name + ' 邀请 ' + targetName + ' 加入公会: ' + guild.name);
+    D.debugLogModule('guild')('管理员 ' + player.name + ' 邀请 ' + targetName + ' 加入公会: ' + guild.name);
     showAdminInviteForm(player, guild);
 }
 
@@ -2194,7 +2194,7 @@ function showAdminTeleportManage(player, guild) {
                 var pos = p.pos;
                 database.updateGuild(guild.id, { hqX: pos.x, hqY: pos.y, hqZ: pos.z, hqDim: String(p.dimid) });
                 p.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.admin_hq_set2', guild.name));
-                logger.info('[Guild] 管理员 ' + p.name + ' 设置公会"' + guild.name + '"总部');
+                D.debugLogModule('guild')('管理员 ' + p.name + ' 设置公会"' + guild.name + '"总部');
                 showAdminTeleportManage(p, guild);
                 break;
         }
@@ -2305,19 +2305,19 @@ function showAdminTreasuryPanel(player, guild) {
             case 0:
                 database.updateGuild(guild.id, { fund: amount });
                 p.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.admin_fund_set_success', guild.name, amount.toFixed(2)));
-                logger.info('[Guild] 管理员 ' + p.name + ' 设置公会"' + guild.name + '"资金为 ' + amount);
+                D.debugLogModule('guild')('管理员 ' + p.name + ' 设置公会"' + guild.name + '"资金为 ' + amount);
                 break;
             case 1:
                 database.updateGuildFundAdd(guild.id, amount);
                 p.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.admin_fund_deposit_success', guild.name, amount.toFixed(2)));
-                logger.info('[Guild] 管理员 ' + p.name + ' 向公会"' + guild.name + '"存入 ' + amount);
+                D.debugLogModule('guild')('管理员 ' + p.name + ' 向公会"' + guild.name + '"存入 ' + amount);
                 break;
             case 2:
                 if (!database.updateGuildFundReduce(guild.id, amount)) {
                     p.tell(t(lang, 'guild.tag_prefix') + ' §c' + t(lang, 'guild.fund_insufficient'));
                 } else {
                     p.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.admin_fund_withdraw_success', guild.name, amount.toFixed(2)));
-                    logger.info('[Guild] 管理员 ' + p.name + ' 从公会"' + guild.name + '"取出 ' + amount);
+                    D.debugLogModule('guild')('管理员 ' + p.name + ' 从公会"' + guild.name + '"取出 ' + amount);
                 }
                 break;
         }
@@ -2358,7 +2358,7 @@ function doAdminDisbandGuild(player, guild) {
                 source: 'admin'
             });
             p.tell(t(lang, 'guild.tag_prefix') + ' §a' + t(lang, 'guild.admin_disband_success2', guild.name));
-            logger.info('[Guild] 管理员 ' + p.name + ' 解散公会: ' + guild.name + ' (ID:' + guild.id + ')');
+            D.debugLogModule('guild')('管理员 ' + p.name + ' 解散公会: ' + guild.name + ' (ID:' + guild.id + ')');
             showAdminPanel(p);
         }
     );

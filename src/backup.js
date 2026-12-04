@@ -637,7 +637,7 @@ function executeDataBackup(callback) {
     const startTime = Date.now();
 
     try {
-        const dataDir = pathModule.resolve(process.cwd(), 'plugins', 'NECE', 'data');
+        const dataDir = pathModule.join(__dirname, '..', 'data');
         if (!fs.existsSync(dataDir)) {
             isDataBackingUp = false;
             callback({ error: t('backup.err_data_dir_missing') });

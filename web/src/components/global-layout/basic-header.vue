@@ -13,11 +13,11 @@ defineProps<LayoutHeaderProps>()
       sticky ? 'sticky top-0 z-40 bg-background' : '',
     )"
   >
-    <main>
-      <h1 class="text-2xl font-bold">
+    <main class="min-w-0">
+      <h1 class="text-2xl font-bold break-words">
         {{ title }}
       </h1>
-      <p v-if="description" class="text-muted-foreground">
+      <p v-if="description" class="text-muted-foreground break-words">
         {{ description }}
       </p>
     </main>

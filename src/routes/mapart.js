@@ -25,6 +25,7 @@ var multer = require('multer');
 var path = require('path');
 var crypto = require('crypto');
 var logStore = require('../logStore');
+var debugModule = require('../debug');
 
 // 地图画存储目录（与 CustomGetMap 插件共享）
 var MAPART_DIR = path.join(__dirname, '..', '..', '..', 'CustomGetMap', '.img');
@@ -282,13 +283,13 @@ function registerRoutes(router, d) {
                 try {
                     var xuid = d.getXuidByUid(uid);
                     var playerName = xuid ? d.getPlayerName(xuid) : null;
-                    console.log('[MapArt] CustomGetMap调用: uid=' + uid + ', xuid=' + xuid + ', playerName=' + playerName + ', filename=' + finalName);
+                    debugModule.debugLogModule('mapart')('CustomGetMap调用: uid=' + uid + ', xuid=' + xuid + ', playerName=' + playerName + ', filename=' + finalName);
                     if (playerName) {
                         var result = cgm.add(playerName, finalName);
-                        console.log('[MapArt] CustomGetMap.add结果:', JSON.stringify(result));
+                        debugModule.debugLogModule('mapart')('CustomGetMap.add结果: ' + JSON.stringify(result));
                     }
                 } catch (e) {
-                    console.log('[MapArt] CustomGetMap异常:', e.message);
+                    debugModule.debugLogModule('mapart')('CustomGetMap异常: ' + e.message);
                     logStore.append('mapart.upload_failed', {
                         uid: String(uid),
                         ip: d.getClientIp(req),
@@ -297,7 +298,7 @@ function registerRoutes(router, d) {
                     }, 'warn');
                 }
             } else {
-                console.log('[MapArt] CustomGetMap未加载');
+                debugModule.debugLogModule('mapart')('CustomGetMap未加载');
             }
 
             logStore.append('mapart.upload', {

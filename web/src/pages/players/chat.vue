@@ -171,7 +171,7 @@ onUnmounted(() => {
 <template>
   <BasicPage title="聊天管理" description="发送服务器消息与查看聊天记录" sticky>
     <template #actions>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <UiButton variant="outline" size="sm" :disabled="realtimeLoading || historyLoading" @click="handleRefresh">
           <RefreshCwIcon class="size-4 mr-1" />
           刷新

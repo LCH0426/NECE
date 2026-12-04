@@ -26,10 +26,12 @@ const pathModule = require('path');
 const crypto = require('crypto');
 const { ensureDir } = require('./utils');
 
+/** 数据目录（插件自身目录下） */
+const DATA_DIR = pathModule.join(__dirname, '..', 'data');
 /** 认证数据库路径 */
-const DB_PATH = 'plugins/NECE/data/nece.db';
+const DB_PATH = pathModule.join(DATA_DIR, 'nece.db');
 /** 玩家数据数据库路径 */
-const PLAYER_DB_PATH = 'plugins/NECE/data/playerdata.db';
+const PLAYER_DB_PATH = pathModule.join(DATA_DIR, 'playerdata.db');
 /** 密码盐值长度 */
 const SALT_LENGTH = 32;
 /** PBKDF2 迭代次数 */
@@ -172,7 +174,7 @@ function deletePlayerInventorySQL(xuid) {
 /** 初始化认证数据库，建表并创建索引 */
 function initDatabase() {
     // 迁移：旧文件 nlce.db → nece.db
-    var oldPath = 'plugins/NECE/data/nlce.db';
+    var oldPath = pathModule.join(DATA_DIR, 'nlce.db');
     if (!fs.existsSync(DB_PATH) && fs.existsSync(oldPath)) {
         try { fs.renameSync(oldPath, DB_PATH); } catch (e) {}
     }

@@ -234,7 +234,7 @@ function handleClose() {
           <h4 class="text-sm font-semibold mb-2 text-foreground/80">
             基本信息
           </h4>
-          <div class="grid grid-cols-2 gap-3 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
             <div class="space-y-1">
               <span class="text-muted-foreground">UID</span>
               <p class="font-mono">
@@ -249,13 +249,13 @@ function handleClose() {
             </div>
             <div class="space-y-1">
               <span class="text-muted-foreground">XUID</span>
-              <p class="font-mono text-xs">
+              <p class="font-mono text-xs break-all">
                 {{ detail.xuid }}
               </p>
             </div>
             <div class="space-y-1">
               <span class="text-muted-foreground">UUID</span>
-              <p class="font-mono text-xs">
+              <p class="font-mono text-xs break-all">
                 {{ detail.uuid }}
               </p>
             </div>
@@ -271,7 +271,7 @@ function handleClose() {
             </div>
             <div class="space-y-1">
               <span class="text-muted-foreground">上次登录IP</span>
-              <p class="font-mono text-xs">
+              <p class="font-mono text-xs break-all">
                 {{ lastIpDisplay }}
               </p>
             </div>
@@ -288,7 +288,7 @@ function handleClose() {
           <h4 class="text-sm font-semibold mb-2 text-foreground/80">
             统计数据
           </h4>
-          <div class="grid grid-cols-2 gap-3 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
             <div class="space-y-1">
               <span class="text-muted-foreground">挖矿数</span>
               <p class="font-mono">
@@ -326,7 +326,7 @@ function handleClose() {
           <h4 class="text-sm font-semibold mb-2 text-foreground/80">
             经济信息
           </h4>
-          <div class="grid grid-cols-2 gap-3 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
             <div class="space-y-1">
               <span class="text-muted-foreground">银行余额</span>
               <p class="font-mono">
@@ -358,10 +358,10 @@ function handleClose() {
             <h4 class="text-sm font-semibold mb-2 text-foreground/80">
               在线信息
             </h4>
-            <div class="grid grid-cols-2 gap-3 text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div class="space-y-1">
                 <span class="text-muted-foreground">IP</span>
-                <p class="font-mono text-xs">
+                <p class="font-mono text-xs break-all">
                   {{ detail.onlineInfo.ip }}
                 </p>
               </div>
@@ -387,7 +387,7 @@ function handleClose() {
             <h4 class="text-sm font-semibold mb-2 text-foreground/80">
               其他数据
             </h4>
-            <div class="grid grid-cols-2 gap-3 text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div v-for="field in extraFields" :key="field.key" class="space-y-1">
                 <span class="text-muted-foreground">{{ field.label }}</span>
                 <p class="font-mono">

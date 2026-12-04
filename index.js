@@ -113,15 +113,15 @@ const _ipTokens = {};
 var _ipVerifiedThisSession = {};
 
 /**
- * 生成IP验证token（5秒有效）
+ * 生成IP验证token（30秒有效）
  * @param {string} xuid - 玩家XUID
  * @returns {string} token
  */
 function generateIpToken(xuid) {
     const crypto = require('crypto');
     const token = crypto.randomBytes(16).toString('hex');
-    _ipTokens[token] = { xuid: xuid, expire: Date.now() + 5000 };
-    setTimeout(function() { delete _ipTokens[token]; }, 6000);
+    _ipTokens[token] = { xuid: xuid, expire: Date.now() + 30000 };
+    setTimeout(function() { delete _ipTokens[token]; }, 31000);
     return token;
 }
 
@@ -718,14 +718,7 @@ function initRankConfig() {
 		"maxTitles": 10,
 		"maxChars": 10,
 		"perCharCost": 100,
-		"forbiddenTitles": ["辅助", "腐竹", "服主", "管理员", "OP", "admin", "owner", "console", "system", "服务器"],
-		"shop": [
-			{ "name": "冒险家", "cost": 500 },
-			{ "name": "矿工大师", "cost": 1000 },
-			{ "name": "建筑大师", "cost": 2000 },
-			{ "name": "红石达人", "cost": 3000 },
-			{ "name": "服务器元老", "cost": 5000 }
-		]
+		"forbiddenTitles": ["辅助", "腐竹", "服主", "管理员", "OP", "admin", "owner", "console", "system", "服务器"]
 	});
 	config.init("web", {
 		"enabled": true,
@@ -754,14 +747,7 @@ function initRankConfig() {
 		"enabled": true,
 		"mineAll": false,
 		"sneakOnly": true,
-		"blocks": {},
-		"plans": {
-			"free": { "dailyLimit": 1000, "price": 0, "duration": 0 },
-			"lite": { "dailyLimit": 2000, "price": 7000, "duration": 7 },
-			"standard": { "dailyLimit": 5000, "price": 20000, "duration": 7 },
-			"pro": { "dailyLimit": 8000, "price": 25000, "duration": 7 },
-			"max": { "dailyLimit": 50000, "price": 500000, "duration": 7 }
-		}
+		"blocks": {}
 	});
 	config.init("motd", {
 		"enabled": false,
@@ -973,6 +959,82 @@ const recycleConfigDM = registerDataManager('recycleConfig', RECYCLE_DATA_PATH, 
 	recycleItems: {}
 });
 
+// 连锁挖矿套餐配置（默认沿用 config.json 当前值）
+const CHAIN_PLANS_DATA_PATH = path.join(DATA_DIR, 'ChainPlans.json');
+const DEFAULT_CHAIN_PLANS_DATA = {
+	free: { dailyLimit: 100, price: 0, duration: 0 },
+	lite: { dailyLimit: 500, price: 500, duration: 7 },
+	standard: { dailyLimit: 1000, price: 1000, duration: 7 },
+	pro: { dailyLimit: 2000, price: 1800, duration: 7 },
+	max: { dailyLimit: 5000, price: 3000, duration: 7 },
+	ultra: { dailyLimit: 0, price: 9999999, duration: 0 }
+};
+const chainPlansDM = registerDataManager('chainPlans', CHAIN_PLANS_DATA_PATH, {}, { sqlPrefix: 'chainPlans' });
+
+// 称号商店配置（默认沿用旧 config.json 的 titles.shop）
+const TITLE_SHOP_DATA_PATH = path.join(DATA_DIR, 'TitleShop.json');
+const DEFAULT_TITLE_SHOP_ITEMS = [
+	{ name: '冒险家', cost: 500 },
+	{ name: '矿工大师', cost: 1000 },
+	{ name: '建筑大师', cost: 2000 },
+	{ name: '红石达人', cost: 3000 },
+	{ name: '服务器元老', cost: 5000 }
+];
+const titleShopDM = registerDataManager('titleShop', TITLE_SHOP_DATA_PATH, { items: [] }, { sqlPrefix: 'titleShop' });
+
+/** 初始化称号商店，首次运行时从 config.json 迁移 */
+function initTitleShop() {
+	titleShopDM.load();
+	var data = titleShopDM.data || {};
+	var legacy = null;
+	try { legacy = config.get('titles', {}).shop; } catch (e) {}
+	if (!Array.isArray(data.items) || data.items.length === 0) {
+		var source = (legacy && legacy.length > 0) ? legacy : DEFAULT_TITLE_SHOP_ITEMS;
+		var items = [];
+		for (var i = 0; i < source.length; i++) {
+			var it = source[i] || {};
+			var name = String(it.name || '').trim();
+			if (!name) continue;
+			items.push({ name: name, cost: Math.max(0, Math.floor(Number(it.cost) || 0)) });
+		}
+		titleShopDM.data = { items: items };
+		titleShopDM.save(true);
+	}
+	if (legacy !== undefined && legacy !== null) {
+		try { config.delete('titles.shop'); } catch (e) {}
+	}
+}
+
+/** 初始化连锁挖矿套餐配置，首次运行时从 config.json 迁移现有值 */
+function initChainPlans() {
+	chainPlansDM.load();
+	var hasData = chainPlansDM.data && Object.keys(chainPlansDM.data).length > 0;
+	var legacyPlans = null;
+	try {
+		legacyPlans = config.get('chain', {}).plans;
+	} catch (e) {}
+	if (!hasData) {
+		var source = (legacyPlans && Object.keys(legacyPlans).length > 0) ? legacyPlans : DEFAULT_CHAIN_PLANS_DATA;
+		var initial = {};
+		var keys = ['free', 'lite', 'standard', 'pro', 'max', 'ultra'];
+		for (var i = 0; i < keys.length; i++) {
+			var k = keys[i];
+			var src = source[k] || DEFAULT_CHAIN_PLANS_DATA[k];
+			initial[k] = {
+				dailyLimit: k === 'ultra' ? 0 : (Number(src.dailyLimit) || 0),
+				price: Number(src.price) || 0,
+				duration: k === 'ultra' ? 0 : (Number(src.duration) || 0)
+			};
+		}
+		chainPlansDM.data = initial;
+		chainPlansDM.save(true);
+	}
+	// 套餐已入库，移除 config.json 中的旧字段
+	if (legacyPlans !== undefined && legacyPlans !== null) {
+		try { config.delete('chain.plans'); } catch (e) {}
+	}
+}
+
 /** 将死亡点DataManager传递给传送模块 */
 function initDeathPointData() {
 	teleportModule.initDeathPoint(deathPointDM);
@@ -1011,6 +1073,8 @@ function initAllConfigs() {
 	debugLog("initAllConfigs: 玩家数据库初始化完成");
 	initPlayerData();
 	debugLog("initAllConfigs: 玩家数据加载完成, 玩家数=" + Object.keys(playerData.players || {}).length);
+	initChainPlans();
+	initTitleShop();
 	initPlayerSettings();
 	initShopData();
 	initCdkData();
@@ -1070,6 +1134,7 @@ function initAllConfigs() {
 		markPlayerDirty: playerDataModule.markPlayerDirty,
 		getPlayerMoney: getPlayerMoney, reducePlayerMoney: reducePlayerMoney,
 		getCurrencyName: getCurrencyName, getConfig: function() { return config._data || {}; },
+		getTitleShop: function() { return (titleShopDM.data && titleShopDM.data.items) || []; },
 		database: database, t: i18n.t, getSystemLanguage: function() { return config.language || 'zh_CN'; },
 		getPlayerSetting: getPlayerSetting
 	});
@@ -1078,6 +1143,7 @@ function initAllConfigs() {
 	chatModule.startHeadShowLoop();
 	blockModule.init({
 		getConfig: function() { return config.get('chain', {}); },
+		getChainPlans: function() { return chainPlansDM.data || {}; },
 		getDebug: function() { return _debugMode; },
 		getPlayerData: function() { return playerData; },
 		savePlayerDataNow: savePlayerDataNow,
@@ -1331,7 +1397,7 @@ function onJoinHandler(player) {
 			name: playerName,
 			uuid: playerUUID,
 			healthBonus: 0,
-			lastIp: (function() { try { let d = player.getDevice(); return d && d.ip && !U.isLoopbackIp(d.ip) ? d.ip : ''; } catch(e) { return ''; } })(),
+			lastIp: (function() { try { let d = player.getDevice(); if (!d || !d.ip) return ''; var ip = U.normalizeIp(d.ip); return U.isPrivateIp(ip) ? '' : ip; } catch(e) { return ''; } })(),
 			platform: (function() { try { const d = player.getDevice(); return d && d.os ? d.os : ''; } catch(e) { return ''; } })()
 		};
 		playerData.nextUid = nextUid + 1;
@@ -1345,8 +1411,13 @@ function onJoinHandler(player) {
 		debugLog('onJoin: 老玩家 ' + playerName + ' (XUID: ' + playerXUID + ') UID: ' + playerData.players[playerXUID].uid);
 		try {
 			const dev = player.getDevice();
-			// 进服拿不到真实IP时返回回环地址，回环地址不覆盖已有真实IP
-			if (dev && dev.ip && !U.isLoopbackIp(dev.ip)) playerData.players[playerXUID].lastIp = dev.ip;
+			if (dev && dev.ip) {
+				var joinIp = U.normalizeIp(dev.ip);
+				// 公网 IPv4/IPv6 才更新，内网与回环不覆盖已有的真实 IP
+				if (!U.isPrivateIp(joinIp)) {
+					playerData.players[playerXUID].lastIp = joinIp;
+				}
+			}
 			if (dev && dev.os) playerData.players[playerXUID].platform = dev.os;
 		} catch(e) { logger.warn('[Core] 获取玩家设备信息失败: ' + e.message); }
 		// 数据兼容：补全旧数据缺失的字段
@@ -1384,8 +1455,6 @@ function onJoinHandler(player) {
 					i18n.t(lang, 'core.welcome_back', playerName),
 					i18n.t(lang, 'core.welcome_back_detail', awayTime, totalPlayTime)
 				);
-
-				delete p.leavetime;
 			} else {
 				player.sendToast(
 					i18n.t(lang, 'core.welcome_new'),
@@ -1431,8 +1500,8 @@ function onJoinHandler(player) {
 			var deviceInfo = player.getDevice();
 			var playerIp = deviceInfo ? deviceInfo.ip : '';
 			var cleanIp = playerIp ? U.normalizeIp(playerIp) : '';
-			// 内网、回环等非公网IP时显示验证表单
-			if (U.isPrivateIp(cleanIp)) {
+			// IPv6 以外都显示验证表单，公网与内网 IPv4 均获取真实 IP
+			if (cleanIp && !U.detectIPv6(cleanIp)) {
 				_ipVerifiedThisSession[playerXUID] = true;
 				var token = generateIpToken(playerXUID);
 				var reportUrl = trueipCfg.url + '?token=' + token;
@@ -2372,6 +2441,14 @@ function initWebServer() {
 		});
 		webServer.setPlayerDataRef(playerData);
 		webServer.setConfigRef(config);
+		webServer.setChainPlans({
+			get: function() { return chainPlansDM.data || {}; },
+			save: function(data) { chainPlansDM.data = data; chainPlansDM.save(true); }
+		});
+		webServer.setTitleShop({
+			get: function() { return (titleShopDM.data && titleShopDM.data.items) || []; },
+			save: function(items) { titleShopDM.data = { items: items }; titleShopDM.save(true); }
+		});
 		webServer.setConsumeIpToken(consumeIpToken);
 		webServer.setHasWish(hasWish, hasWish ? wishModule : null, economyModule.writeEconomyLog);
 		webServer.setEconomyFunctions({
@@ -2388,7 +2465,7 @@ function initWebServer() {
 		var _jwtSecret, _jwtRefreshSecret;
 		(function loadOrGenerateJwtSecrets() {
 			var crypto = require('crypto');
-			var secretPath = 'plugins/NECE/data/.jwt_secret';
+			var secretPath = path.join(__dirname, 'data', '.jwt_secret');
 			try {
 				if (fs.existsSync(secretPath)) {
 					var saved = JSON.parse(fs.readFileSync(secretPath, 'utf-8'));
@@ -2730,7 +2807,7 @@ colorLog("yellow", "██║ ╚████║███████╗╚█�
 colorLog("yellow", "╚═╝  ╚═══╝╚══════╝ ╚═════╝╚══════╝");
 logger.info("");
 try {
-    var _manifest = JSON.parse(fs.readFileSync('plugins/NECE/manifest.json', 'utf-8'));
+    var _manifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'manifest.json'), 'utf-8'));
     var _ver = _manifest.version || 'unknown';
 } catch (e) { var _ver = 'unknown'; }
 logger.info(`       NECE ${_ver} (${DESIGNATION_NAME})`);

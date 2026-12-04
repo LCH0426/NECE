@@ -456,7 +456,7 @@ onMounted(fetchLogs)
 <template>
   <BasicPage title="日志查询" description="查询按日 JSONL 中的全部日志，可按日期、时间、级别和事件类型筛选" sticky>
     <template #actions>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <UiButton variant="outline" size="sm" :disabled="loading" @click="handleRefresh">
           <RefreshCwIcon class="size-4 mr-1" />
           刷新

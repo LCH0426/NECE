@@ -505,7 +505,7 @@ const columns: ColumnDef<IMailItem>[] = [
     header: () => h('div', { class: 'text-sm font-medium' }, '发件人'),
     cell: ({ row }) => h('div', {}, [
       h('div', { class: 'text-sm' }, row.original.fromName),
-      h('div', { class: 'text-xs text-muted-foreground font-mono' }, row.original.fromXuid),
+      h('div', { class: 'text-xs text-muted-foreground font-mono truncate max-w-[140px]' }, row.original.fromXuid),
     ]),
     enableSorting: false,
     enableResizing: true,
@@ -519,7 +519,7 @@ const columns: ColumnDef<IMailItem>[] = [
         return h('div', { class: 'text-sm text-blue-600' }, '全体玩家')
       return h('div', {}, [
         h('div', { class: 'text-sm' }, row.original.toName),
-        h('div', { class: 'text-xs text-muted-foreground font-mono' }, row.original.toXuid),
+        h('div', { class: 'text-xs text-muted-foreground font-mono truncate max-w-[140px]' }, row.original.toXuid),
       ])
     },
     enableSorting: false,

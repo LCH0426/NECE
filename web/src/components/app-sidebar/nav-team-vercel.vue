@@ -56,7 +56,7 @@ function handleGoBack() {
                 @click="enterMenu(menu)"
               >
                 <component :is="menu.icon" v-if="menu.icon" />
-                <span>{{ menu.title }}</span>
+                <span class="truncate">{{ menu.title }}</span>
                 <ChevronRightIcon class="ml-auto w-4 h-4" />
               </UiSidebarMenuButton>
             </UiSidebarMenuItem>
