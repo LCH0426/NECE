@@ -7,6 +7,7 @@ export interface INoticeItem {
   content: string
   created_at: number
   created_by: string
+  author: string
   read_count: number
 }
 
@@ -25,10 +26,10 @@ export function useNoticeApi() {
     })
   }
 
-  function createNotice(content: string) {
+  function createNotice(content: string, author?: string) {
     return apiFetch<ILeResponse<{ id: number }>>('/notices', {
       method: 'POST',
-      body: { content },
+      body: { content, author },
     })
   }
 

@@ -2186,5 +2186,21 @@
     "failed": "§c签到奖励发放失败，请稍后重试",
     "success": "§a您已成功签到！获得{0}{1}，已连续签到{2}天。",
     "cmd_desc": "每日签到"
+  },
+  "notice": {
+    "title": "§l§6服务器公告",
+    "detail_title": "§l§6公告",
+    "btn_history": "§a查看历史公告",
+    "btn_close": "§c关闭",
+    "btn_back": "§a返回列表",
+    "empty": "§e暂无公告",
+    "history_title": "§l§6历史公告",
+    "history_count": "共 {0} 条公告",
+    "meta": "§7—— {0} · {1}",
+    "chat_prefix": "§6§l[公告]§r §f",
+    "chat_hint": "§a输入 /notice 查看完整公告",
+    "cmd_desc": "查看服务器公告",
+    "player_only": "该指令仅玩家可用",
+    "default_author": "系统"
   }
 }

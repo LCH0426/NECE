@@ -27,6 +27,66 @@ function init(deps) {
     registerCommands();
 }
 
+/** 本地翻译包装 */
+function t(key) {
+    if (!_deps.t) return key;
+    var lang = _deps.getSystemLanguage ? _deps.getSystemLanguage() : 'zh_CN';
+    var args = [lang];
+    for (var i = 0; i < arguments.length; i++) args.push(arguments[i]);
+    return _deps.t.apply(null, args);
+}
+
+/** 格式化公告时间 */
+function formatTime(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    var pad = function(n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+}
+
+/** 公告署名信息 */
+function noticeMeta(notice) {
+    return t('notice.meta', notice.author || t('notice.default_author'), formatTime(notice.created_at));
+}
+
+/** 公告内容摘要 */
+function previewText(content, len) {
+    var s = String(content || '').replace(/\s+/g, ' ');
+    var max = len || 30;
+    return s.length > max ? s.slice(0, max) + '...' : s;
+}
+
+/** 给单个玩家发送公告文本提醒 */
+function sendNoticeText(player, notice) {
+    if (!player || !notice) return;
+    try {
+        player.tell(t('notice.chat_prefix') + previewText(notice.content, 50) + '\n' + noticeMeta(notice) + '\n' + t('notice.chat_hint'));
+    } catch (e) {}
+}
+
+/** 发布公告后通知所有在线玩家 */
+function notifyPublish(notice) {
+    if (!notice) return;
+    var players = [];
+    try { players = mc.getOnlinePlayers(); } catch (e) {}
+    players.forEach(function(p) {
+        sendNoticeText(p, notice);
+    });
+}
+
+/** 显示公告弹窗（最新公告与历史公告共用） */
+function showNoticeForm(player, notice) {
+    var form = mc.newSimpleForm();
+    form.setTitle(t('notice.title'));
+    form.setContent(notice.content + '\n\n' + noticeMeta(notice));
+    form.addButton(t('notice.btn_history'));
+    form.addButton(t('notice.btn_close'));
+    player.sendForm(form, function(p, id) {
+        if (id === null) return;
+        if (id === 0) showNoticeList(p);
+    });
+}
+
 /** 显示玩家最新未读公告，弹出即标记已读 */
 function showUnreadNotice(player) {
     if (!player || !_deps.getLatestUnreadNotice) return;
@@ -34,15 +94,24 @@ function showUnreadNotice(player) {
     try { notice = _deps.getLatestUnreadNotice(player.xuid); } catch (e) {}
     if (!notice) return;
     try { _deps.markNoticeRead(notice.id, player.xuid, player.name); } catch (e) {}
-    var form = mc.newSimpleForm();
-    form.setTitle('§l§6服务器公告');
-    form.setContent(notice.content);
-    form.addButton('§a查看历史公告');
-    form.addButton('§c关闭');
-    player.sendForm(form, function(p, id) {
-        if (id === null) return;
-        if (id === 0) showNoticeList(p);
-    });
+    sendNoticeText(player, notice);
+    showNoticeForm(player, notice);
+}
+
+/** 显示最新公告（/notice 指令使用，可选标记已读） */
+function showLatestNotice(player, markRead) {
+    if (!player) return;
+    var list = [];
+    try { list = _deps.getNotices ? _deps.getNotices(1) : []; } catch (e) {}
+    if (!list || list.length === 0) {
+        player.tell(t('notice.empty'));
+        return;
+    }
+    var notice = list[0];
+    if (markRead) {
+        try { _deps.markNoticeRead(notice.id, player.xuid, player.name); } catch (e) {}
+    }
+    showNoticeForm(player, notice);
 }
 
 /** 显示历史公告列表 */
@@ -50,18 +119,19 @@ function showNoticeList(player) {
     var list = [];
     try { list = _deps.getNotices ? _deps.getNotices(50) : []; } catch (e) {}
     if (!list || list.length === 0) {
-        player.tell('§e暂无公告');
+        player.tell(t('notice.empty'));
         return;
     }
     var form = mc.newSimpleForm();
-    form.setTitle('§l§6历史公告');
-    form.setContent('共 ' + list.length + ' 条公告');
+    form.setTitle(t('notice.history_title'));
+    form.setContent(t('notice.history_count', list.length));
     list.forEach(function(n) {
         var preview = String(n.content || '').replace(/\n/g, ' ');
         if (preview.length > 20) preview = preview.slice(0, 20) + '...';
-        form.addButton('§f' + preview);
+        var dateStr = formatTime(n.created_at).split(' ')[0];
+        form.addButton('§7[' + dateStr + '] §f' + preview);
     });
-    form.addButton('§c关闭');
+    form.addButton(t('notice.btn_close'));
     player.sendForm(form, function(p, id) {
         if (id === null) return;
         if (id >= 0 && id < list.length) showNoticeDetail(p, list[id]);
@@ -71,10 +141,10 @@ function showNoticeList(player) {
 /** 显示单条公告详情 */
 function showNoticeDetail(player, notice) {
     var form = mc.newSimpleForm();
-    form.setTitle('§l§6公告');
-    form.setContent(notice.content);
-    form.addButton('§a返回列表');
-    form.addButton('§c关闭');
+    form.setTitle(t('notice.detail_title'));
+    form.setContent(notice.content + '\n\n' + noticeMeta(notice));
+    form.addButton(t('notice.btn_back'));
+    form.addButton(t('notice.btn_close'));
     player.sendForm(form, function(p, id) {
         if (id === null) return;
         if (id === 0) showNoticeList(p);
@@ -84,15 +154,15 @@ function showNoticeDetail(player, notice) {
 /** 注册 /notice 指令 */
 function registerCommands() {
     try {
-        var cmd = mc.newCommand('notice', '查看服务器公告', PermType.Any);
+        var cmd = mc.newCommand('notice', t('notice.cmd_desc'), PermType.Any);
         cmd.overload([]);
         cmd.setCallback(function(_cmd, origin, output) {
             var player = origin.player;
             if (!player) {
-                if (output && output.success) output.success('该指令仅玩家可用');
+                if (output && output.success) output.success(t('notice.player_only'));
                 return;
             }
-            showNoticeList(player);
+            showLatestNotice(player, true);
         });
         cmd.setup();
     } catch (e) {
@@ -103,5 +173,7 @@ function registerCommands() {
 module.exports = {
     init: init,
     showUnreadNotice: showUnreadNotice,
-    showNoticeList: showNoticeList
+    showLatestNotice: showLatestNotice,
+    showNoticeList: showNoticeList,
+    notifyPublish: notifyPublish
 };

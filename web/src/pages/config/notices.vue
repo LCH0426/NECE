@@ -12,6 +12,7 @@ const { getNotices, createNotice, deleteNotice, getNoticeReads } = useNoticeApi(
 const loading = ref(true)
 const items = ref<INoticeItem[]>([])
 const content = ref('')
+const author = ref('系统')
 const publishing = ref(false)
 
 const deleteDialogOpen = ref(false)
@@ -60,10 +61,11 @@ async function handlePublish() {
   }
   publishing.value = true
   try {
-    const res = await createNotice(text)
+    const res = await createNotice(text, author.value.trim() || '系统')
     if (res.code === 200) {
       toast.success('公告已发布')
       content.value = ''
+      author.value = '系统'
       await fetchList()
     }
     else {
@@ -144,6 +146,10 @@ onMounted(() => {
 
     <div class="border rounded-lg p-4 mb-4 space-y-3">
       <UiTextarea v-model="content" :rows="4" placeholder="输入公告内容（最多 2000 字符）" />
+      <div class="flex flex-wrap items-center gap-3">
+        <UiInput v-model="author" placeholder="署名" class="w-full sm:w-[200px]" />
+        <span class="text-xs text-muted-foreground">默认署名：系统</span>
+      </div>
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <span class="text-xs text-muted-foreground">{{ content.length }} / 2000</span>
         <UiButton size="sm" :disabled="publishing || !content.trim()" @click="handlePublish">
@@ -169,7 +175,7 @@ onMounted(() => {
           {{ item.content }}
         </p>
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span>{{ formatTime(item.created_at) }} · 已读 {{ item.read_count }} 人</span>
+          <span>{{ formatTime(item.created_at) }} · {{ item.author || '系统' }} · 已读 {{ item.read_count }} 人</span>
           <div class="flex items-center gap-1">
             <UiButton variant="outline" size="sm" @click="openReads(item)">
               <UsersIcon class="size-4 mr-1" />
@@ -188,7 +194,7 @@ onMounted(() => {
         <UiDialogHeader>
           <UiDialogTitle>已读名单</UiDialogTitle>
           <UiDialogDescription>
-            共 {{ reads.length }} 人已读
+            共 {{ reads.length }} 人已读 · 署名 {{ readsTarget?.author || '系统' }}
           </UiDialogDescription>
         </UiDialogHeader>
         <div v-if="readsLoading" class="flex items-center justify-center py-8">

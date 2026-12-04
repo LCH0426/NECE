@@ -110,8 +110,6 @@ let _maintenanceReason = '';                           // 维护原因（可选�
 
 // IP验证token存储 { token: { xuid, expire } }
 const _ipTokens = {};
-// 每次进服IP验证标记 { xuid: true }，玩家离线时清理
-var _ipVerifiedThisSession = {};
 
 /**
  * 生成IP验证token（30秒有效）
@@ -1142,7 +1140,9 @@ function initAllConfigs() {
 	noticeModule.init({
 		getNotices: database.getNotices,
 		getLatestUnreadNotice: database.getLatestUnreadNotice,
-		markNoticeRead: database.markNoticeRead
+		markNoticeRead: database.markNoticeRead,
+		t: i18n.t,
+		getSystemLanguage: function() { return config.language || 'zh_CN'; }
 	});
 	chatModule.loadChatConfig();
 	chatModule.registerChatListener();
@@ -1496,40 +1496,17 @@ function onJoinHandler(player) {
 		}
 	}
 
-	// 内网穿透IP验证（每次进服最多触发一次）
-	var trueipCfg = config.get('trueip', { enabled: false, url: '' });
-	if (trueipCfg.enabled && trueipCfg.url && getPlayerSetting(xuid, "enableIpVerify")) {
-		// 使用内存标记，每次进服最多弹一次
-		if (!_ipVerifiedThisSession) _ipVerifiedThisSession = {};
-		if (!_ipVerifiedThisSession[playerXUID]) {
+	// 应用离线修改的背包快照
+	setTimeout(function() {
 		try {
-			var deviceInfo = player.getDevice();
-			var playerIp = deviceInfo ? deviceInfo.ip : '';
-			var cleanIp = playerIp ? U.normalizeIp(playerIp) : '';
-			// IPv6 以外都显示验证表单，公网与内网 IPv4 均获取真实 IP
-			if (cleanIp && !U.detectIPv6(cleanIp)) {
-				_ipVerifiedThisSession[playerXUID] = true;
-				var token = generateIpToken(playerXUID);
-				var reportUrl = trueipCfg.url + '?token=' + token;
-				var form = mc.newSimpleForm();
-				form.setTitle(i18n.t(lang, 'pc.ip_verify_title'));
-				form.setContent(i18n.t(lang, 'pc.ip_verify_content'));
-				form.addButton(i18n.t(lang, 'pc.ip_verify_btn'), reportUrl);
-				player.sendForm(form, function(pl, id) {
-					if (id === null) return;
-					if (id === 0) {
-						// 点击按钮后打开个人设置
-						personalCenter.showPlayerSettingsForm(pl);
-					}
-				});
-			}
-		} catch (error) {
-			logger.error(`处理IP验证时出错：${error.message}`);
+			var invApplyPlayer = mc.getPlayer(playerXUID);
+			if (invApplyPlayer) applyPendingInventory(invApplyPlayer);
+		} catch (e) {
+			logger.warn('[背包] 应用背包快照失败: ' + e.message);
 		}
-		} // end _ipVerifiedThisSession check
-	}
+	}, 1500);
 
-	// 进服公告弹窗（在 IP 验证之后）
+	// 进服公告弹窗
 	setTimeout(function() {
 		try {
 			var noticePlayer = mc.getPlayer(playerXUID);
@@ -1595,7 +1572,6 @@ function onLeftHandler(player) {
 		delete _joinTimestamps[xuid];
 	}
 
-	delete _ipVerifiedThisSession[xuid];
 	delete onlinePlayers[xuidStr];
 	sidebarModule.clearPlayerCache(xuidStr);
 
@@ -1607,8 +1583,13 @@ function onLeftHandler(player) {
 	}
 	saveSinglePlayerData(xuidStr);
 	// 保存背包快照到数据库
+	saveInventorySnapshot(player);
+}
+
+/** 保存玩家背包快照到数据库 */
+function saveInventorySnapshot(player) {
+	if (!player) return;
 	try {
-		if (!player || !_initialized) return;
 		const inv = player.getInventory();
 		if (!inv) return;
 		const allItems = inv.getAllItems();
@@ -1640,8 +1621,59 @@ function onLeftHandler(player) {
 				offhandSnapshot.push({ slot: 0, type: offhandItem.type, count: offhandItem.count, name: offhandItem.name || '' });
 			}
 		} catch (e) {}
-		database.savePlayerInventorySQL(xuidStr, snapshot, armorSnapshot, offhandSnapshot);
+		database.savePlayerInventorySQL(String(player.xuid), snapshot, armorSnapshot, offhandSnapshot, 0);
 	} catch (e) { logger.warn('保存背包快照失败: ' + e.message); }
+}
+
+/** 应用离线修改的背包快照 */
+function applyPendingInventory(player) {
+	if (!player) return;
+	try {
+		const snap = database.getPlayerInventorySQL(String(player.xuid));
+		if (!snap || !snap.pendingApply) return;
+		const armorSlots = ['helmet', 'chestplate', 'leggings', 'boots'];
+		const toItem = function(type, count) {
+			return mc.newItem(type, Math.max(1, Math.min(64, Number(count) || 1)));
+		};
+		const inv = player.getInventory();
+		if (inv) {
+			for (let s = 0; s < 36; s++) {
+				const air = mc.newItem('minecraft:air', 1);
+				if (air) inv.setItem(s, air);
+			}
+			(snap.items || []).forEach(function(it) {
+				const slot = Number(it.slot);
+				if (!(slot >= 0 && slot < 36)) return;
+				const item = toItem(it.type, it.count);
+				if (item) inv.setItem(slot, item);
+			});
+		}
+		try {
+			const armor = player.getArmor();
+			if (armor) {
+				for (let i = 0; i < 4; i++) {
+					const air = mc.newItem('minecraft:air', 1);
+					if (air) armor.setItem(i, air);
+				}
+				(snap.armor || []).forEach(function(it) {
+					const idx = armorSlots.indexOf(String(it.slot));
+					if (idx < 0) return;
+					const item = toItem(it.type, it.count);
+					if (item) armor.setItem(idx, item);
+				});
+			}
+		} catch (e) {}
+		try {
+			const off = (snap.offhand || [])[0];
+			const item = off ? toItem(off.type, off.count) : mc.newItem('minecraft:air', 1);
+			if (item && typeof player.setOffHand === 'function') player.setOffHand(item);
+		} catch (e) {}
+		try { player.refreshItems(); } catch (e) {}
+		saveInventorySnapshot(player);
+		logger.info('[背包] 已应用离线修改的背包快照: ' + player.name);
+	} catch (e) {
+		logger.warn('[背包] 应用离线背包快照失败: ' + e.message);
+	}
 }
 
 /** 注册游戏行为统计监听和死亡点记录 */

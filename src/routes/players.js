@@ -1141,6 +1141,133 @@ function registerRoutes(router, d) {
         }
     });
 
+    // 修改玩家背包指定槽位（在线实时修改，离线写入快照待进服应用）
+    router.put('/players/:xuid/inventory/slot', d.adminAuth, d.writeLimiter, function(req, res) {
+        try {
+            const xuid = String(req.params.xuid || '');
+            const body = req.body || {};
+            const container = String(body.container || 'items');
+            if (['items', 'armor', 'offhand'].indexOf(container) === -1) {
+                return res.status(400).json({ code: 400, msg: '无效的背包类型' });
+            }
+            const action = String(body.action || '');
+            if (action !== 'clear' && action !== 'set') {
+                return res.status(400).json({ code: 400, msg: '无效的操作' });
+            }
+            let count = Math.floor(Number(body.count));
+            if (!isFinite(count)) count = 1;
+            if (count < 1 || count > 64) {
+                return res.status(400).json({ code: 400, msg: '物品数量需在 1-64 之间' });
+            }
+            let type = String(body.type || '').trim();
+            if (action === 'set') {
+                if (!type) return res.status(400).json({ code: 400, msg: '缺少物品ID' });
+                const itemsMap = d.getItemsMap();
+                const shortId = type.replace(/^minecraft:/, '');
+                if (!itemsMap || !itemsMap[shortId]) {
+                    return res.status(400).json({ code: 400, msg: '物品ID不存在' });
+                }
+                type = 'minecraft:' + shortId;
+            }
+            const armorSlots = ['helmet', 'chestplate', 'leggings', 'boots'];
+            let slot = body.slot;
+            if (container === 'items') {
+                slot = parseInt(slot);
+                if (isNaN(slot) || slot < 0 || slot > 35) {
+                    return res.status(400).json({ code: 400, msg: '无效的槽位' });
+                }
+            } else if (container === 'armor') {
+                slot = String(slot);
+                if (armorSlots.indexOf(slot) === -1) {
+                    return res.status(400).json({ code: 400, msg: '无效的装备槽位' });
+                }
+            } else {
+                slot = 0;
+            }
+
+            const onlinePlayer = d.mc.getPlayer(xuid);
+            const playerData = d.getPlayerData();
+            const targetName = (playerData && playerData.players && playerData.players[xuid] && playerData.players[xuid].name) || xuid;
+
+            if (onlinePlayer) {
+                const item = action === 'set' ? d.mc.newItem(type, count) : d.mc.newItem('minecraft:air', 1);
+                if (!item) return res.status(500).json({ code: 500, msg: '物品创建失败' });
+                if (container === 'items') {
+                    const inv = onlinePlayer.getInventory();
+                    if (!inv) return res.status(500).json({ code: 500, msg: '无法读取玩家背包' });
+                    inv.setItem(slot, item);
+                } else if (container === 'armor') {
+                    const armor = onlinePlayer.getArmor();
+                    if (!armor) return res.status(500).json({ code: 500, msg: '无法读取玩家装备栏' });
+                    armor.setItem(armorSlots.indexOf(slot), item);
+                } else {
+                    if (typeof onlinePlayer.setOffHand !== 'function') {
+                        return res.status(400).json({ code: 400, msg: '当前环境不支持修改副手' });
+                    }
+                    onlinePlayer.setOffHand(item);
+                }
+                try { onlinePlayer.refreshItems(); } catch (e) {}
+                try {
+                    const inv = onlinePlayer.getInventory();
+                    const allItems = inv ? inv.getAllItems() : [];
+                    const snapshot = [];
+                    for (let s = 0; s < allItems.length; s++) {
+                        const it = allItems[s];
+                        if (it.type && it.type !== '' && it.type !== 'minecraft:air') {
+                            snapshot.push({ slot: s, type: it.type, count: it.count, name: it.name || '' });
+                        }
+                    }
+                    const armorSnapshot = [];
+                    try {
+                        const armorItems = onlinePlayer.getArmor() ? onlinePlayer.getArmor().getAllItems() : [];
+                        for (let s = 0; s < armorItems.length; s++) {
+                            const it = armorItems[s];
+                            if (it.type && it.type !== '' && it.type !== 'minecraft:air') {
+                                armorSnapshot.push({ slot: armorSlots[s] || s, type: it.type, count: it.count, name: it.name || '' });
+                            }
+                        }
+                    } catch (e) {}
+                    const offhandSnapshot = [];
+                    try {
+                        const off = onlinePlayer.getOffHand();
+                        if (off && off.type && off.type !== '' && off.type !== 'minecraft:air') {
+                            offhandSnapshot.push({ slot: 0, type: off.type, count: off.count, name: off.name || '' });
+                        }
+                    } catch (e) {}
+                    d.database.savePlayerInventorySQL(xuid, snapshot, armorSnapshot, offhandSnapshot, 0);
+                } catch (e) {}
+            } else {
+                const snap = d.database.getPlayerInventorySQL(xuid);
+                if (!snap) return res.status(404).json({ code: 404, msg: '无背包缓存数据' });
+                let items = Array.isArray(snap.items) ? snap.items.slice() : [];
+                let armor = Array.isArray(snap.armor) ? snap.armor.slice() : [];
+                let offhand = Array.isArray(snap.offhand) ? snap.offhand.slice() : [];
+                if (container === 'items') {
+                    items = items.filter(function(it) { return Number(it.slot) !== slot; });
+                    if (action === 'set') items.push({ slot: slot, type: type, count: count, name: '' });
+                } else if (container === 'armor') {
+                    armor = armor.filter(function(it) { return String(it.slot) !== slot; });
+                    if (action === 'set') armor.push({ slot: slot, type: type, count: count, name: '' });
+                } else {
+                    offhand = [];
+                    if (action === 'set') offhand.push({ slot: 0, type: type, count: count, name: '' });
+                }
+                d.database.savePlayerInventorySQL(xuid, items, armor, offhand, 1);
+            }
+
+            d.logStore.append('admin.inventory_edit', {
+                admin: req.user.uid,
+                ip: d.getClientIp(req),
+                target: targetName + '(' + xuid + ')',
+                detail: container + ' slot=' + slot + ' ' + action + (action === 'set' ? ' ' + type + ' x' + count : '') + (onlinePlayer ? ' online' : ' offline')
+            });
+
+            res.json({ code: 200, msg: '背包已更新', data: { online: !!onlinePlayer } });
+        } catch (e) {
+            res.status(500).json({ code: 500, msg: '修改背包失败: ' + e.message });
+        }
+    });
+
     // 获取所有在线玩家背包
     router.get('/inventory/online', d.adminAuth, function(req, res) {
         try {

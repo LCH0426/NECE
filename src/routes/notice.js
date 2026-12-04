@@ -42,7 +42,11 @@ function registerRoutes(router, d) {
             if (content.length > 2000) {
                 return res.status(400).json({ code: 400, msg: '公告内容不能超过2000字符' });
             }
-            const id = d.database.addNotice(content, String(req.user.uid));
+            const author = String(req.body.author || '').trim() || '系统';
+            if (author.length > 20) {
+                return res.status(400).json({ code: 400, msg: '署名不能超过20字符' });
+            }
+            const id = d.database.addNotice(content, String(req.user.uid), author);
             if (!id) {
                 return res.status(500).json({ code: 500, msg: '公告写入失败，请确认 Web 服务已初始化' });
             }
@@ -50,8 +54,14 @@ function registerRoutes(router, d) {
                 admin: req.user.uid,
                 ip: d.getClientIp(req),
                 target: '公告ID:' + id,
-                detail: content.substring(0, 100)
+                detail: author + ' | ' + content.substring(0, 100)
             });
+            try {
+                const notice = d.database.getNoticeById(id);
+                if (notice && d.noticeModule) d.noticeModule.notifyPublish(notice);
+            } catch (e) {
+                logger.warn('[Web] 公告在线通知失败: ' + e.message);
+            }
             res.json({ code: 200, msg: '公告已发布', data: { id: id } });
         } catch (e) {
             res.status(500).json({ code: 500, msg: '发布公告失败: ' + e.message });

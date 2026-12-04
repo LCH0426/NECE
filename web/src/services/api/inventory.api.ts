@@ -18,6 +18,12 @@ export interface IArmorItem {
   image?: string
 }
 
+export interface IItemSearchResult {
+  id: string
+  name: string
+  image: string
+}
+
 export interface IPlayerInventory {
   xuid: string
   online: boolean
@@ -36,7 +42,29 @@ export function useInventoryApi() {
     })
   }
 
+  function updateInventorySlot(xuid: string, data: {
+    container: 'items' | 'armor' | 'offhand'
+    slot: number | string
+    action: 'clear' | 'set'
+    type?: string
+    count?: number
+  }) {
+    return apiFetch<ILeResponse<{ online: boolean }>>(`/players/${xuid}/inventory/slot`, {
+      method: 'PUT',
+      body: data,
+    })
+  }
+
+  function searchItems(keyword: string) {
+    return apiFetch<ILeResponse<IItemSearchResult[]>>('/items/search', {
+      method: 'GET',
+      params: { keyword },
+    })
+  }
+
   return {
     getPlayerInventory,
+    updateInventorySlot,
+    searchItems,
   }
 }

@@ -237,8 +237,10 @@ function initDatabase() {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         content TEXT NOT NULL,
         created_at INTEGER NOT NULL,
-        created_by TEXT DEFAULT ''
+        created_by TEXT DEFAULT '',
+        author TEXT DEFAULT '系统'
     )`);
+    try { db.exec("ALTER TABLE notices ADD COLUMN author TEXT DEFAULT '系统'"); } catch (e) {}
     db.exec(`CREATE TABLE IF NOT EXISTS notice_reads (
         notice_id INTEGER NOT NULL,
         xuid TEXT NOT NULL,
@@ -481,9 +483,9 @@ function getMapartImageById(imageId) {
 // ===================== 公告 SQL 方法 =====================
 
 /** 新增公告，返回公告 id */
-function addNotice(content, createdBy) {
+function addNotice(content, createdBy, author) {
     if (!db) return null;
-    run(db, 'INSERT INTO notices (content, created_at, created_by) VALUES (?, ?, ?)', [content, Date.now(), createdBy || '']);
+    run(db, 'INSERT INTO notices (content, created_at, created_by, author) VALUES (?, ?, ?, ?)', [content, Date.now(), createdBy || '', author || '系统']);
     var rows = query(db, 'SELECT id FROM notices ORDER BY id DESC LIMIT 1');
     return rows.length > 0 ? rows[0].id : null;
 }
@@ -492,7 +494,7 @@ function addNotice(content, createdBy) {
 function getNotices(limit) {
     if (!db) return [];
     var max = Math.max(1, Math.min(Number(limit) || 100, 500));
-    return query(db, 'SELECT n.id, n.content, n.created_at, n.created_by, (SELECT COUNT(*) FROM notice_reads r WHERE r.notice_id = n.id) AS read_count FROM notices n ORDER BY n.id DESC LIMIT ?', [max]);
+    return query(db, 'SELECT n.id, n.content, n.created_at, n.created_by, n.author, (SELECT COUNT(*) FROM notice_reads r WHERE r.notice_id = n.id) AS read_count FROM notices n ORDER BY n.id DESC LIMIT ?', [max]);
 }
 
 /** 根据 id 获取公告 */
@@ -570,13 +572,14 @@ function initPlayerDatabase() {
     playerDb.exec('CREATE TABLE IF NOT EXISTS friend_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, xuid TEXT, from_xuid TEXT, from_name TEXT, message TEXT, time TEXT, handled INTEGER DEFAULT 0, rejected INTEGER DEFAULT 0, is_sent INTEGER DEFAULT 0)');
     playerDb.exec('CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, xuid TEXT, from_xuid TEXT, from_name TEXT, to_xuid TEXT, to_name TEXT, content TEXT, time TEXT, is_read INTEGER DEFAULT 0)');
     playerDb.exec('CREATE TABLE IF NOT EXISTS homes (xuid TEXT, name TEXT, x REAL, y REAL, z REAL, dim INTEGER, last_use TEXT, shared_with TEXT DEFAULT \'[]\', is_public INTEGER DEFAULT 0, PRIMARY KEY (xuid, name))');
-    playerDb.exec("CREATE TABLE IF NOT EXISTS player_inventory (xuid TEXT PRIMARY KEY, items TEXT DEFAULT '[]', armor TEXT DEFAULT '[]', offhand TEXT DEFAULT '[]', save_time TEXT)");
+    playerDb.exec("CREATE TABLE IF NOT EXISTS player_inventory (xuid TEXT PRIMARY KEY, items TEXT DEFAULT '[]', armor TEXT DEFAULT '[]', offhand TEXT DEFAULT '[]', save_time TEXT, pending_apply INTEGER DEFAULT 0)");
 
     // 兼容已有数据库：检查缺失列并添加
     var invCols = {};
     query(playerDb, "PRAGMA table_info(player_inventory)").forEach(function(r) { invCols[r.name] = true; });
     if (!invCols['armor']) { try { playerDb.exec("ALTER TABLE player_inventory ADD COLUMN armor TEXT DEFAULT '[]'"); } catch (e) {} }
     if (!invCols['offhand']) { try { playerDb.exec("ALTER TABLE player_inventory ADD COLUMN offhand TEXT DEFAULT '[]'"); } catch (e) {} }
+    if (!invCols['pending_apply']) { try { playerDb.exec('ALTER TABLE player_inventory ADD COLUMN pending_apply INTEGER DEFAULT 0'); } catch (e) {} }
 
     // 兼容已有数据库：homes 表添加 shared_with 列
     var homeCols = {};
@@ -1019,16 +1022,16 @@ function updateHomeSQL(xuid, name, home) {
         [home.x, home.y, home.z, home.dim || 0, home.lastUse || 0, JSON.stringify(home.sharedWith || []), home.public ? 1 : 0, xuid, name]);
 }
 
-function savePlayerInventorySQL(xuid, items, armor, offhand) {
-    run(playerDb, 'INSERT OR REPLACE INTO player_inventory (xuid, items, armor, offhand, save_time) VALUES (?, ?, ?, ?, ?)',
-        [xuid, JSON.stringify(items || []), JSON.stringify(armor || []), JSON.stringify(offhand || []), String(Date.now())]);
+function savePlayerInventorySQL(xuid, items, armor, offhand, pendingApply) {
+    run(playerDb, 'INSERT OR REPLACE INTO player_inventory (xuid, items, armor, offhand, save_time, pending_apply) VALUES (?, ?, ?, ?, ?, ?)',
+        [xuid, JSON.stringify(items || []), JSON.stringify(armor || []), JSON.stringify(offhand || []), String(Date.now()), pendingApply ? 1 : 0]);
 }
 
 function getPlayerInventorySQL(xuid) {
-    var rows = query(playerDb, 'SELECT items, armor, offhand, save_time FROM player_inventory WHERE xuid = ?', [xuid]);
+    var rows = query(playerDb, 'SELECT items, armor, offhand, save_time, pending_apply FROM player_inventory WHERE xuid = ?', [xuid]);
     if (rows.length === 0) return null;
     var r = rows[0];
-    return { items: _safeParse(r.items, []), armor: _safeParse(r.armor, []), offhand: _safeParse(r.offhand, []), saveTime: r.save_time };
+    return { items: _safeParse(r.items, []), armor: _safeParse(r.armor, []), offhand: _safeParse(r.offhand, []), saveTime: r.save_time, pendingApply: r.pending_apply ? 1 : 0 };
 }
 
 // ===================== 公会系统 SQL 方法 =====================

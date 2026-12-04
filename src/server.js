@@ -41,6 +41,7 @@ const mailApi = require('./mail');
 const messageBoard = require('./messageBoard');
 const backupModule = require('./backup');
 const banModule = require('./ban');
+const noticeModule = require('./notice');
 
 const WEB_DIR = pathModule.join(__dirname, '..', 'public');
 const ACCESS_TOKEN_EXPIRE = '15m';
@@ -884,6 +885,7 @@ function createV1Routes(webConfig) {
         database, monitoring, behaviorLog, logStore,
         chatModule, mailApi, messageBoard, writeEconomyLog: _writeEconomyLog,
         backupModule, banModule,
+        noticeModule,
         getPlayerData, getPlayerName, getXuidByUid, getPlayerNameByUid,
         getCurrencyName, getItemsMap, getItemName, getItemTexture, invalidateItemsCache,
         chatHistory, addChatMessage, MAX_CHAT_HISTORY,

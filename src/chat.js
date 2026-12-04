@@ -227,10 +227,10 @@ function showTitleMainForm(player) {
 	const lang = getLocale(player.xuid);
     try {
         var fm = mc.newSimpleForm();
-        fm.setTitle(t(lang, 'title_system'));
-        fm.setContent(t(lang, 'current_title', getPlayerActiveTitle(player.xuid)));
-        fm.addButton(t(lang, 'btn_set_title'), "textures/ui/icon_setting");
-        fm.addButton(t(lang, 'btn_buy_title'), "textures/ui/anvil-plus");
+        fm.setTitle(t(lang, 'chat.title_system'));
+        fm.setContent(t(lang, 'chat.current_title', getPlayerActiveTitle(player.xuid)));
+        fm.addButton(t(lang, 'chat.btn_set_title'), "textures/ui/icon_setting");
+        fm.addButton(t(lang, 'chat.btn_buy_title'), "textures/ui/anvil-plus");
         player.sendForm(fm, function(p, id) {
             if (id === null) return;
             if (id === 0) showSetTitleForm(p);
@@ -250,8 +250,8 @@ function showSetTitleForm(player) {
         var max = getMaxTitles();
         var customCount = owned.filter(function(t) { return t !== '萌新' && t !== '无称号'; }).length;
         var fm = mc.newSimpleForm();
-        fm.setTitle(t(lang, 'set_title_form'));
-        fm.setContent(t(lang, 'set_title_content', current, customCount, max));
+        fm.setTitle(t(lang, 'chat.set_title_form'));
+        fm.setContent(t(lang, 'chat.set_title_content', current, customCount, max));
         owned.forEach(function(t) {
             fm.addButton((t === current ? "§b★ " : "") + t);
         });
@@ -262,7 +262,7 @@ function showSetTitleForm(player) {
             // 默认称号直接佩戴
             if (selected === '萌新' || selected === '无称号') {
                 setActiveTitle(p.xuid, selected);
-                p.tell(t(lang, 'err_title_set', selected));
+                p.tell(t(lang, 'chat.err_title_set', selected));
                 return;
             }
             showTitleActionForm(p, selected);
@@ -279,16 +279,16 @@ function showTitleActionForm(player, titleName) {
     var isEquipped = (current === titleName);
     var fm = mc.newSimpleForm();
     fm.setTitle("§e" + titleName);
-    fm.setContent(t(lang, 'current_title', current));
-    fm.addButton((isEquipped ? "§b★ " : "§a") + t(lang, 'btn_equip'), "textures/ui/confirm");
-    fm.addButton(t(lang, 'btn_delete'), "textures/ui/cancel");
-    fm.addButton(t(lang, 'btn_back'), "textures/ui/arrow_left");
+    fm.setContent(t(lang, 'chat.current_title', current));
+    fm.addButton((isEquipped ? "§b★ " : "§a") + t(lang, 'chat.btn_equip'), "textures/ui/confirm");
+    fm.addButton(t(lang, 'chat.btn_delete'), "textures/ui/cancel");
+    fm.addButton(t(lang, 'chat.btn_back'), "textures/ui/arrow_left");
     player.sendForm(fm, function(p, id) {
         if (id === null) return;
         if (id === 2) { showSetTitleForm(p); return; }
         if (id === 0) {
             setActiveTitle(p.xuid, titleName);
-            p.tell(t(lang, 'err_title_set', titleName));
+            p.tell(t(lang, 'chat.err_title_set', titleName));
         } else if (id === 1) {
             showDeleteConfirmForm(p, titleName);
         }
@@ -299,16 +299,16 @@ function showTitleActionForm(player, titleName) {
 function showDeleteConfirmForm(player, titleName) {
 	const lang = getLocale(player.xuid);
     var fm = mc.newSimpleForm();
-    fm.setTitle(t(lang, 'confirm_delete_title'));
-    fm.setContent(t(lang, 'confirm_delete_body', titleName));
-    fm.addButton(t(lang, 'btn_confirm_delete'), "textures/ui/confirm");
-    fm.addButton(t(lang, 'btn_cancel'), "textures/ui/cancel");
+    fm.setTitle(t(lang, 'chat.confirm_delete_title'));
+    fm.setContent(t(lang, 'chat.confirm_delete_body', titleName));
+    fm.addButton(t(lang, 'chat.btn_confirm_delete'), "textures/ui/confirm");
+    fm.addButton(t(lang, 'chat.btn_cancel'), "textures/ui/cancel");
     player.sendForm(fm, function(p, id) {
         if (id === null) return;
         if (id === 1) { showSetTitleForm(p); return; }
         if (id === 0) {
             removePlayerTitle(p.xuid, titleName);
-            p.tell(t(lang, 'success_delete', titleName));
+            p.tell(t(lang, 'chat.success_delete', titleName));
             showSetTitleForm(p);
         }
     });
@@ -367,19 +367,19 @@ function showBuyTitleForm(player) {
         var shopConfig = getTitleShopConfig();
         var shop = shopConfig.shop || [];
         var owned = getPlayerOwnedTitles(player.xuid);
-        var currencyName = _deps.getCurrencyName ? _deps.getCurrencyName() : t(lang, 'currency_fallback');
+        var currencyName = _deps.getCurrencyName ? _deps.getCurrencyName() : t(lang, 'chat.currency_fallback');
         var balance = 0;
         try { balance = _deps.getPlayerMoney ? _deps.getPlayerMoney(player) : 0; } catch (e) {}
 
         var available = shop.filter(function(item) { return owned.indexOf(item.name) === -1; });
 
         var fm = mc.newSimpleForm();
-        fm.setTitle(t(lang, 'buy_title_form'));
-        fm.setContent(t(lang, 'buy_balance', balance, currencyName));
+        fm.setTitle(t(lang, 'chat.buy_title_form'));
+        fm.setContent(t(lang, 'chat.buy_balance', balance, currencyName));
         available.forEach(function(item) {
             fm.addButton("§b" + item.name + " §e- " + item.cost + " " + currencyName);
         });
-        fm.addButton(t(lang, 'btn_custom_title', shopConfig.perCharCost, currencyName));
+        fm.addButton(t(lang, 'chat.btn_custom_title', shopConfig.perCharCost, currencyName));
 
         player.sendForm(fm, function(p, id) {
             if (id === null) return;
@@ -407,32 +407,32 @@ function showBuyTitleForm(player) {
  */
 function showBuyConfirmForm(player, titleName, cost, type) {
 	const lang = getLocale(player.xuid);
-    var currencyName = _deps.getCurrencyName ? _deps.getCurrencyName() : t(lang, 'currency_fallback');
+    var currencyName = _deps.getCurrencyName ? _deps.getCurrencyName() : t(lang, 'chat.currency_fallback');
     var balance = 0;
     try { balance = _deps.getPlayerMoney ? _deps.getPlayerMoney(player) : 0; } catch (e) {}
 
     var currentOwned = getPlayerOwnedTitles(player.xuid);
     if (currentOwned.indexOf(titleName) !== -1) {
-        player.tell(t(lang, 'err_already_owned'));
+        player.tell(t(lang, 'chat.err_already_owned'));
         return;
     }
 
     var max = getMaxTitles();
     var customCount = currentOwned.filter(function(ti) { return ti !== '萌新' && ti !== '无称号'; }).length;
     if (customCount >= max) {
-        player.tell(t(lang, 'err_max_titles', max));
+        player.tell(t(lang, 'chat.err_max_titles', max));
         return;
     }
 
     var insufficient = balance < cost;
     var fm = mc.newSimpleForm();
-    fm.setTitle(t(lang, 'confirm_buy_title'));
+    fm.setTitle(t(lang, 'chat.confirm_buy_title'));
     fm.setContent(
-        t(lang, 'confirm_buy_body', titleName, cost, currencyName, balance, currencyName) +
-        (insufficient ? t(lang, 'confirm_buy_no') : t(lang, 'confirm_buy_yes'))
+        t(lang, 'chat.confirm_buy_body', titleName, cost, currencyName, balance, currencyName) +
+        (insufficient ? t(lang, 'chat.confirm_buy_no') : t(lang, 'chat.confirm_buy_yes'))
     );
-    fm.addButton(t(lang, 'btn_confirm_buy'), "textures/ui/confirm");
-    fm.addButton("§c" + t(lang, 'btn_cancel'), "textures/ui/cancel");
+    fm.addButton(t(lang, 'chat.btn_confirm_buy'), "textures/ui/confirm");
+    fm.addButton("§c" + t(lang, 'chat.btn_cancel'), "textures/ui/cancel");
 
     player.sendForm(fm, function(p, id) {
         if (id === null) return;
@@ -442,26 +442,26 @@ function showBuyConfirmForm(player, titleName, cost, type) {
         // 再次检查余额
         var bal = 0;
         try { bal = _deps.getPlayerMoney ? _deps.getPlayerMoney(p) : 0; } catch (e) {}
-        var cur = _deps.getCurrencyName ? _deps.getCurrencyName() : t(lang, 'currency_fallback');
+        var cur = _deps.getCurrencyName ? _deps.getCurrencyName() : t(lang, 'chat.currency_fallback');
         if (bal < cost) {
-            p.tell(t(lang, 'err_insufficient', cost, cur));
+            p.tell(t(lang, 'chat.err_insufficient', cost, cur));
             return;
         }
 
         var owned = getPlayerOwnedTitles(p.xuid);
         if (owned.indexOf(titleName) !== -1) {
-            p.tell(t(lang, 'err_already_owned'));
+            p.tell(t(lang, 'chat.err_already_owned'));
             return;
         }
 
-        if (!_deps.reducePlayerMoney(p, cost, t(lang, 'reason_buy', titleName))) {
-            p.tell(t(lang, 'err_insufficient_buy'));
+        if (!_deps.reducePlayerMoney(p, cost, t(lang, 'chat.reason_buy', titleName))) {
+            p.tell(t(lang, 'chat.err_insufficient_buy'));
             return;
         }
 
         addPlayerTitle(p.xuid, titleName);
         setActiveTitle(p.xuid, titleName);
-        p.tell(t(lang, 'success_buy', titleName));
+        p.tell(t(lang, 'chat.success_buy', titleName));
     });
 }
 
@@ -471,43 +471,43 @@ function showCustomTitleForm(player) {
     var shopConfig = getTitleShopConfig();
     var maxChars = shopConfig.maxChars !== undefined ? shopConfig.maxChars : 10;
     var perCharCost = shopConfig.perCharCost !== undefined ? shopConfig.perCharCost : 100;
-    var currencyName = _deps.getCurrencyName ? _deps.getCurrencyName() : t(lang, 'currency_fallback');
+    var currencyName = _deps.getCurrencyName ? _deps.getCurrencyName() : t(lang, 'chat.currency_fallback');
 
     var fm = mc.newCustomForm();
-    fm.setTitle(t(lang, 'custom_title_form'));
-    fm.addLabel(t(lang, 'custom_rules', maxChars, perCharCost, currencyName));
-    fm.addInput(t(lang, 'custom_input_label'), t(lang, 'custom_input_placeholder'), "");
+    fm.setTitle(t(lang, 'chat.custom_title_form'));
+    fm.addLabel(t(lang, 'chat.custom_rules', maxChars, perCharCost, currencyName));
+    fm.addInput(t(lang, 'chat.custom_input_label'), t(lang, 'chat.custom_input_placeholder'), "");
 
     player.sendForm(fm, function(p, data) {
         if (data == null) return;
 
         var input = (data[1] || '').trim();
         if (!input) {
-            p.tell(t(lang, 'err_empty_title'));
+            p.tell(t(lang, 'chat.err_empty_title'));
             showCustomTitleForm(p);
             return;
         }
 
         var plainLen = getPlainTextLength(input);
         if (plainLen === 0) {
-            p.tell(t(lang, 'err_empty_content'));
+            p.tell(t(lang, 'chat.err_empty_content'));
             showCustomTitleForm(p);
             return;
         }
         if (plainLen > maxChars) {
-            p.tell(t(lang, 'err_too_long', plainLen, maxChars));
+            p.tell(t(lang, 'chat.err_too_long', plainLen, maxChars));
             showCustomTitleForm(p);
             return;
         }
 
         if (isTitleForbidden(input)) {
-            p.tell(t(lang, 'err_forbidden_word'));
+            p.tell(t(lang, 'chat.err_forbidden_word'));
             showCustomTitleForm(p);
             return;
         }
 
         if (isReservedTitle(input)) {
-            p.tell(t(lang, 'err_reserved'));
+            p.tell(t(lang, 'chat.err_reserved'));
             showCustomTitleForm(p);
             return;
         }
@@ -516,7 +516,7 @@ function showCustomTitleForm(player) {
 
         var owned = getPlayerOwnedTitles(p.xuid);
         if (owned.indexOf(input) !== -1) {
-            p.tell(t(lang, 'err_already_owned'));
+            p.tell(t(lang, 'chat.err_already_owned'));
             return;
         }
 
@@ -677,7 +677,7 @@ function registerChatListener() {
         if (!getChatCfg().enabled) return true;
 
         if (isBadWord(msg)) {
-            pl.sendToast(t(lang, 'intercept_title'), t(lang, 'intercept_body'));
+            pl.sendToast(t(lang, 'chat.intercept_title'), t(lang, 'chat.intercept_body'));
             return false;  // 阻止原始消息广播
         }
 

@@ -31,7 +31,6 @@ function getPlayerSettingsSchema(lang) {
         { key: 'enableActionbar', label: '§e' + t(lang, 'pc.enable_actionbar') },
         { key: 'enableActionbarShowPing', label: '§e' + t(lang, 'pc.actionbar_ping') },
         { key: 'enableIpDetector', label: '§e' + t(lang, 'pc.enable_ip_detector') },
-        { key: 'enableIpVerify', label: '§e' + t(lang, 'pc.enable_ip_verify') },
         { type: 'label', text: '§b' + t(lang, 'pc.sidebar_title') },
         { key: 'enableActionbarMoney', label: '§e' + t(lang, 'pc.sidebar_money') },
         { key: 'enableActionbarPing', label: '§e' + t(lang, 'pc.sidebar_ping') },

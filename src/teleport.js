@@ -546,7 +546,7 @@ function showTpaPendingRequests(player, deps) {
 	fm.setTitle("§l§e" + t(lang, 'tp.pending_requests'));
 
 	pending.forEach(function(item) {
-		const typeDesc = item.req.type === 'tpa' ? t(lang, 'tp.tpa_type_short_to_you') : t(lang, 'tp.tpa_type_short_to_them');
+		const typeDesc = item.req.type === 'tpa' ? t(lang, 'tp.tpa_type_to_you') : t(lang, 'tp.tpa_type_to_them');
 		fm.addButton("§b" + item.req.fromName + " - " + typeDesc);
 	});
 
