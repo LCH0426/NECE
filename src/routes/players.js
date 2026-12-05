@@ -235,6 +235,19 @@ function registerRoutes(router, d) {
                 let activeTitle = '萌新';
                 try { activeTitle = d.chatModule.getPlayerActiveTitle(p.xuid); } catch (e) {}
 
+                let position = null;
+                try {
+                    const pos = p.pos;
+                    if (pos) {
+                        position = {
+                            x: Number(pos.x),
+                            y: Number(pos.y),
+                            z: Number(pos.z),
+                            dimid: Number(pos.dimid)
+                        };
+                    }
+                } catch (e) { position = null; }
+
                 return {
                     name: p.name,
                     realName: p.realName || p.name,
@@ -243,7 +256,7 @@ function registerRoutes(router, d) {
                     ip: ip,
                     lastIp: lastIp,
                     dimension: p.dimension || 0,
-                    position: p.pos || null,
+                    position: position,
                     balance: balance,
                     isBanned: isBanned,
                     activeTitle: activeTitle,

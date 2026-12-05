@@ -644,7 +644,7 @@ function getLandmarks(options) {
     var admin = !!options.admin;
     var selfXuid = String(options.xuid || '');
     var keyword = admin ? String(options.keyword || '').trim().toLowerCase() : '';
-    var filterBySelf = !admin || !keyword;
+    var filterBySelf = !admin;
     var nameOf = _deps.getPlayerName || function(xuid) { return String(xuid); };
 
     function matchPlayer(xuid) {
