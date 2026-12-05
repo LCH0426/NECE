@@ -1387,7 +1387,7 @@
     "custom_pull": "§6自定抽取",
     "input_pulls": "入抽数",
     "input_placeholder": "如：5",
-    "max_pulls_error": "§c祈愿至多九十抽，请入九十或以下之数",
+    "max_pulls_error": "§c祈愿至多{0}抽，请入{0}或以下之数",
     "backpack_full": "§c汝之背包至少需五空位方可祈愿，请清之再试。",
     "item_grant_failed": "§c物发之不成，补汝 {0} 点{1}",
     "compensate": "补",

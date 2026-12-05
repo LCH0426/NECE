@@ -1387,7 +1387,7 @@
     "custom_pull": "§6Custom",
     "input_pulls": "Enter pull count",
     "input_placeholder": "e.g.: 5",
-    "max_pulls_error": "§cMax 90 pulls per wish, enter 90 or less",
+    "max_pulls_error": "§cMax {0} pulls per wish, enter {0} or less",
     "backpack_full": "§cNeed at least 5 empty inventory slots to wish!",
     "item_grant_failed": "§cItem grant failed, compensated {0} pts{1}",
     "compensate": "Compensate",

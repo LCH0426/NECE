@@ -1387,7 +1387,7 @@
     "custom_pull": "§6カスタム祈願",
     "input_pulls": "祈願回数を入力",
     "input_placeholder": "例：5",
-    "max_pulls_error": "§c最大祈願回数は90回です。90以下の数を入力してください",
+    "max_pulls_error": "§c最大祈願回数は{0}回です。{0}以下の数を入力してください",
     "backpack_full": "§cインベントリに空きが5個以上必要です。空きを作ってからお試しください。",
     "item_grant_failed": "§cアイテム発行失敗。{0}ポイント{1}を補償します",
     "compensate": "補償",

@@ -1387,7 +1387,7 @@
     "custom_pull": "§6自定義抽取",
     "input_pulls": "輸入抽取次數",
     "input_placeholder": "例如：5",
-    "max_pulls_error": "§c最大祈願數量爲90抽，請輸入90或以下的抽取次數",
+    "max_pulls_error": "§c最大祈願數量爲{0}抽，請輸入{0}或以下的抽取次數",
     "backpack_full": "§c您的揹包至少需要5個空位才能進行祈願，請清理揹包後再嘗試。",
     "item_grant_failed": "§c物品發放失敗，補償您 {0} 點{1}",
     "compensate": "補償",

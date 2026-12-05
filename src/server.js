@@ -709,12 +709,27 @@ function createApp(webConfig) {
         });
     }
 
-    // 网页地图静态资源（带访问密钥校验，走 /api/v1 反代）
+    // 网页地图静态资源（访问密钥 + 登录校验，走 /api/v1 反代）
     if (_mapApi && _mapApi.getKey && _mapApi.getDir) {
+        const requireMapAccess = function(req, res, next) {
+            verifyAccessToken(req, webConfig, function(err) {
+                if (!err) return next();
+                // Access Token 失效时回退到 Refresh Token Cookie
+                const cookies = parseCookies(req);
+                const refreshToken = cookies.refresh_token;
+                if (!refreshToken) return res.status(401).end();
+                jwt.verify(refreshToken, getRefreshSecret(webConfig), function(err2, decoded) {
+                    if (err2 || !decoded || decoded.type !== 'refresh') return res.status(401).end();
+                    const stored = database.findRefreshToken(decoded.jti);
+                    if (!stored || stored.isRevoked || stored.expiresAt < Date.now()) return res.status(401).end();
+                    next();
+                });
+            });
+        };
         app.use('/api/v1/map/site/:key', function(req, res, next) {
             if (req.params.key !== _mapApi.getKey()) return res.status(403).end();
             next();
-        }, express.static(_mapApi.getDir()), function(req, res) {
+        }, requireMapAccess, express.static(_mapApi.getDir()), function(req, res) {
             // 缺失瓦片直接 404，避免落入全局 API 限流
             res.status(404).end();
         });
